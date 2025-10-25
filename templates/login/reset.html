@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reset Password - PDF Tool</title>
+    <link rel="stylesheet" href="/static/css/login.css">
+    <meta name="csrf-token" content="{{ csrf_token() if csrf_token else '' }}">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <h1>Reset Password</h1>
+                <p>Enter your email to reset your password</p>
+            </div>
+            
+            <form id="reset-form" class="login-form">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Send Reset Link</button>
+                
+                <div class="form-links">
+                    <a href="/login">Back to Login</a>
+                </div>
+            </form>
+            
+            <div id="message" class="message" style="display: none;"></div>
+        </div>
+    </div>
+
+    <!-- Error handling scripts -->
+    <script src="/static/js/error-handler.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const resetForm = document.getElementById('reset-form');
+            const messageDiv = document.getElementById('message');
+            
+            resetForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(resetForm);
+                const data = {
+                    email: formData.get('email')
+                };
+                
+                // Use retry handler for password reset
+                window.RetryHandler.executeWithRetry(() => 
+                    fetch('/reset-password', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                        },
+                        body: JSON.stringify(data)
+                    })
+                )
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showMessage(data.error, 'error');
+                        // Log error with error handler
+                        window.ErrorHandler.logError(new Error(data.error), { operation: 'password_reset_request' });
+                        // Show user-friendly notification
+                        window.ErrorHandler.showErrorNotification(data.error, { type: 'error' });
+                    } else {
+                        showMessage('Password reset instructions sent to your email!', 'success');
+                        // Show success notification
+                        window.ErrorHandler.showErrorNotification('Password reset instructions sent!', { type: 'success' });
+                        // Clear form
+                        resetForm.reset();
+                    }
+                })
+                .catch(error => {
+                    const message = 'Password reset request failed: ' + error;
+                    showMessage(message, 'error');
+                    // Log error with error handler
+                    window.ErrorHandler.logError(error, { operation: 'password_reset_request' });
+                    // Show user-friendly notification
+                    const category = window.ErrorHandler.categorizeError(error);
+                    const userMessage = window.ErrorHandler.getUserFriendlyMessage(error, category);
+                    window.ErrorHandler.showErrorNotification(userMessage, { type: 'error' });
+                });
+            });
+            
+            // Function to show message
+            function showMessage(message, type) {
+                messageDiv.textContent = message;
+                messageDiv.className = 'message ' + type;
+                messageDiv.style.display = 'block';
+                
+                // Hide message after 5 seconds
+                setTimeout(() => {
+                    messageDiv.style.display = 'none';
+                }, 5000);
+            }
+        });
+    </script>
+</body>
+</html>

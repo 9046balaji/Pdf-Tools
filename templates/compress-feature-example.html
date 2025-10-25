@@ -1,0 +1,418 @@
+{% extends "base.html" %}
+
+{% block title %}Compress PDF - PDF Tool{% endblock %}
+
+{% block content %}
+<div class="feature-page">
+    <div class="container">
+        <!-- Feature Header -->
+        <section class="feature-header">
+            <h1 class="feature-title">
+                <i class="ri-compresses-line"></i> Compress PDF
+            </h1>
+            <p class="feature-description">
+                Reduce PDF file size while maintaining quality. Perfect for sharing, emailing, or archiving large documents.
+            </p>
+        </section>
+
+        <!-- Feature Content -->
+        <div class="feature-content">
+            <div class="row">
+                <!-- Left Column: Feature Controls -->
+                <div class="col col--md-6">
+                    <section class="feature-section">
+                        <h2>Compression Settings</h2>
+                        
+                        <form id="compress-form" class="compress-form">
+                            <!-- Compression Level -->
+                            <div class="form-group">
+                                <label for="compression-level">Compression Level:</label>
+                                <select id="compression-level" name="compression_level" required>
+                                    <option value="low">Low (minimal compression, best quality)</option>
+                                    <option value="medium" selected>Medium (balanced)</option>
+                                    <option value="high">High (maximum compression, lowest quality)</option>
+                                </select>
+                                <small>Choose the level of compression to apply</small>
+                            </div>
+
+                            <!-- Quality Settings -->
+                            <div class="form-group">
+                                <label for="quality">Image Quality:</label>
+                                <input type="range" id="quality" name="quality" min="50" max="100" value="85" step="5">
+                                <span id="quality-value">85%</span>
+                            </div>
+
+                            <!-- Options -->
+                            <div class="form-group">
+                                <label class="checkbox">
+                                    <input type="checkbox" name="remove_metadata" value="true">
+                                    Remove metadata (can save space)
+                                </label>
+                            </div>
+
+                            <button type="submit" class="btn btn--primary">
+                                <i class="ri-compasses-2-line"></i> Compress PDF
+                            </button>
+                        </form>
+                    </section>
+
+                    <!-- Helpful Information -->
+                    <section class="feature-section info-section">
+                        <h3>💡 Tips</h3>
+                        <ul>
+                            <li>Select "Medium" compression for most documents</li>
+                            <li>Use "High" compression for archival or email sharing</li>
+                            <li>Typical compression: 30-70% file size reduction</li>
+                            <li>Metadata removal can save additional 5-10%</li>
+                        </ul>
+                    </section>
+                </div>
+
+                <!-- Right Column: Results/Status -->
+                <div class="col col--md-6">
+                    <!-- Result Display -->
+                    <section class="feature-section" id="result-section" style="display: none;">
+                        <h2>Compression Result</h2>
+                        <div class="result-card">
+                            <div class="result-stat">
+                                <span class="label">Original Size:</span>
+                                <span class="value" id="original-size">-</span>
+                            </div>
+                            <div class="result-stat">
+                                <span class="label">Compressed Size:</span>
+                                <span class="value" id="compressed-size">-</span>
+                            </div>
+                            <div class="result-stat highlight">
+                                <span class="label">Space Saved:</span>
+                                <span class="value" id="space-saved">-</span>
+                            </div>
+                            <a href="#" id="download-result" class="btn btn--success">
+                                <i class="ri-download-line"></i> Download Compressed PDF
+                            </a>
+                        </div>
+                    </section>
+
+                    <!-- Status/Loading -->
+                    <div id="processing-status" class="processing-status" style="display: none;">
+                        <div class="spinner"></div>
+                        <p>Compressing your PDF...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload Section Component -->
+        <section class="feature-uploads">
+            <h2>Upload Section</h2>
+            <p>Upload PDFs directly to compress them. Your files are saved to the database and appear below.</p>
+            
+            {% include 'upload-section.html' with context %}
+        </section>
+
+        <!-- Previously Compressed Files Note -->
+        <section class="feature-section">
+            <h3>About Your Compressed Files</h3>
+            <p>
+                All PDFs you compress using this tool are automatically saved to your account. 
+                You can download them anytime from the upload section above or from your dashboard.
+            </p>
+        </section>
+    </div>
+</div>
+
+<!-- Styles for this page -->
+<style>
+    .feature-page {
+        padding: 40px 0;
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: calc(100vh - 200px);
+    }
+
+    .feature-header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .feature-title {
+        font-size: 2.5rem;
+        color: #333;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+    }
+
+    .feature-title i {
+        font-size: 2.5rem;
+        color: #2196F3;
+    }
+
+    .feature-description {
+        font-size: 1.1rem;
+        color: #666;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .feature-content {
+        background: white;
+        border-radius: 12px;
+        padding: 40px;
+        margin-bottom: 40px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 40px;
+    }
+
+    @media (max-width: 768px) {
+        .row {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .feature-section {
+        margin-bottom: 30px;
+    }
+
+    .feature-section h2 {
+        font-size: 1.5rem;
+        color: #333;
+        margin-bottom: 20px;
+        border-bottom: 2px solid #2196F3;
+        padding-bottom: 10px;
+    }
+
+    .feature-section h3 {
+        font-size: 1.2rem;
+        color: #333;
+        margin-bottom: 15px;
+    }
+
+    .compress-form {
+        background: #f9f9f9;
+        padding: 20px;
+        border-radius: 8px;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: #333;
+    }
+
+    .form-group select,
+    .form-group input[type="range"] {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 0.95rem;
+    }
+
+    .form-group input[type="range"] {
+        height: 6px;
+        cursor: pointer;
+    }
+
+    .form-group small {
+        display: block;
+        color: #999;
+        font-size: 0.85rem;
+        margin-top: 5px;
+    }
+
+    .checkbox {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+    }
+
+    .checkbox input {
+        cursor: pointer;
+    }
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 24px;
+        border: none;
+        border-radius: 6px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        text-align: center;
+        justify-content: center;
+    }
+
+    .btn--primary {
+        background-color: #2196F3;
+        color: white;
+        width: 100%;
+    }
+
+    .btn--primary:hover {
+        background-color: #1976D2;
+        box-shadow: 0 4px 8px rgba(33, 150, 243, 0.3);
+    }
+
+    .btn--success {
+        background-color: #4CAF50;
+        color: white;
+    }
+
+    .btn--success:hover {
+        background-color: #45a049;
+    }
+
+    .info-section {
+        background: #e3f2fd;
+        padding: 20px;
+        border-radius: 8px;
+        border-left: 4px solid #2196F3;
+    }
+
+    .info-section ul {
+        margin: 0;
+        padding-left: 20px;
+    }
+
+    .info-section li {
+        margin-bottom: 8px;
+        color: #333;
+    }
+
+    .result-card {
+        background: #f0f8ff;
+        padding: 20px;
+        border-radius: 8px;
+        border: 2px solid #2196F3;
+    }
+
+    .result-stat {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 0;
+        border-bottom: 1px solid #ddd;
+    }
+
+    .result-stat:last-child {
+        border-bottom: none;
+    }
+
+    .result-stat.highlight {
+        background-color: #e8f5e9;
+        padding: 12px;
+        border-radius: 4px;
+        font-weight: 600;
+        border: none;
+    }
+
+    .result-stat .label {
+        color: #666;
+        font-weight: 500;
+    }
+
+    .result-stat .value {
+        color: #333;
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+
+    .processing-status {
+        text-align: center;
+        padding: 40px;
+        background: #f9f9f9;
+        border-radius: 8px;
+    }
+
+    .spinner {
+        width: 50px;
+        height: 50px;
+        margin: 20px auto;
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #2196F3;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .feature-uploads {
+        background: white;
+        padding: 40px;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 40px;
+    }
+
+    .feature-uploads h2 {
+        font-size: 1.8rem;
+        color: #333;
+        margin-bottom: 10px;
+    }
+
+    .feature-uploads > p {
+        color: #666;
+        margin-bottom: 25px;
+    }
+</style>
+
+<!-- JavaScript for Feature -->
+<script src="/static/js/upload-section-handler.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize upload handler
+        const uploadHandler = new UploadSectionHandler({
+            featureName: 'compress',
+            uploadEndpoint: '/enhanced/compress-upload',
+            filesEndpoint: '/api/files/compress',
+            allowedExtensions: ['pdf'],
+            maxFileSize: 1024 * 1024 * 100,  // 100MB
+            onUploadSuccess: function(data) {
+                console.log('File compressed and saved:', data);
+                // Show success message
+                uploadHandler.showToast('PDF compressed and saved successfully!', 'success');
+            },
+            onUploadError: function(error) {
+                console.error('Upload failed:', error);
+                uploadHandler.showToast('Compression failed. Please try again.', 'error');
+            }
+        });
+        uploadHandler.init();
+
+        // Compress form handler
+        const form = document.getElementById('compress-form');
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            // Handle manual compression (for uploaded files via form)
+            console.log('Manual compression initiated');
+            document.getElementById('processing-status').style.display = 'block';
+            // You can add custom compression logic here
+        });
+
+        // Quality slider update
+        const qualitySlider = document.getElementById('quality');
+        const qualityValue = document.getElementById('quality-value');
+        qualitySlider.addEventListener('input', function() {
+            qualityValue.textContent = this.value + '%';
+        });
+    });
+</script>
+{% endblock %}

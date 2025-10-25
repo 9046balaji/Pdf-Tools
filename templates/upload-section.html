@@ -1,0 +1,387 @@
+<!-- Reusable Upload Section Component -->
+<!-- Include this template in any feature page where you want upload capability -->
+<!-- Usage: {% include 'upload-section.html' with context %} -->
+
+<section class="upload-section" id="{{ feature_name }}-upload-section">
+    <div class="upload-section__header">
+        <i class="ri-upload-cloud-2-line upload-section__icon"></i>
+        <h2 class="upload-section__title">{{ upload_title | default('Upload Files') }}</h2>
+        
+        <!-- Toggle Buttons for Upload vs Select Mode -->
+        <div class="upload-section__mode-toggle">
+            <button type="button" class="mode-toggle-btn mode-toggle-btn--active" id="{{ feature_name }}-upload-mode-btn" data-mode="upload">
+                <i class="ri-upload-cloud-line"></i> Upload New
+            </button>
+            <button type="button" class="mode-toggle-btn" id="{{ feature_name }}-select-mode-btn" data-mode="select">
+                <i class="ri-file-list-line"></i> Use Existing
+            </button>
+        </div>
+    </div>
+
+    <!-- UPLOAD MODE: Dropzone -->
+    <div class="upload-mode-container" id="{{ feature_name }}-upload-mode" style="display: block;">
+        <div class="upload-dropzone" id="{{ feature_name }}-dropzone">
+            <i class="ri-upload-2-line upload-dropzone__icon"></i>
+            <p class="upload-dropzone__text">
+                Drag and drop files here or <span class="upload-dropzone__highlight">click to browse</span>
+            </p>
+            <p style="color: #999; font-size: 0.85rem; margin: 0;">
+                Supported formats: {{ allowed_formats | default('PDF') }}
+            </p>
+        </div>
+
+        <!-- File input (hidden) -->
+        <input 
+            type="file" 
+            id="{{ feature_name }}-file-input" 
+            class="upload-file-input"
+            accept="{{ file_accept | default('.pdf') }}"
+            multiple
+            data-feature="{{ feature_name }}"
+        >
+
+        <!-- Upload Buttons -->
+        <div class="upload-buttons">
+            <button type="button" class="upload-btn" id="{{ feature_name }}-browse-btn">
+                <i class="ri-folder-open-line"></i> Browse Files
+            </button>
+            <button type="button" class="upload-btn upload-btn--secondary" id="{{ feature_name }}-clear-btn">
+                <i class="ri-refresh-line"></i> Clear
+            </button>
+        </div>
+
+        <!-- Upload progress -->
+        <div class="upload-progress" id="{{ feature_name }}-upload-progress" style="display: none;">
+            <div class="upload-progress__label">
+                <i class="ri-loader-4-line" style="animation: spin 1s linear infinite;"></i>
+                Uploading: <span id="{{ feature_name }}-file-name">file.pdf</span>
+            </div>
+            <div class="upload-progress__bar-container">
+                <div class="upload-progress__bar" id="{{ feature_name }}-upload-bar" style="width: 0%"></div>
+            </div>
+            <div class="upload-progress__text">
+                <span id="{{ feature_name }}-upload-percentage">0</span>% complete
+            </div>
+        </div>
+    </div>
+
+    <!-- SELECT MODE: Database File Selection -->
+    <div class="select-mode-container" id="{{ feature_name }}-select-mode" style="display: none;">
+        <!-- Search and Filter Controls -->
+        <div class="database-files-controls">
+            <div class="search-container">
+                <i class="ri-search-line search-icon"></i>
+                <input 
+                    type="text" 
+                    id="{{ feature_name }}-file-search" 
+                    class="file-search-input"
+                    placeholder="Search files by name..."
+                    aria-label="Search database files"
+                >
+            </div>
+            
+            <div class="filter-controls">
+                <select id="{{ feature_name }}-source-filter" class="source-filter" aria-label="Filter by source">
+                    <option value="uploaded">Uploaded Files</option>
+                    <option value="processed">Processed Files</option>
+                    <option value="both">All Files</option>
+                </select>
+            </div>
+            
+            <button type="button" class="refresh-btn" id="{{ feature_name }}-refresh-files-btn" title="Refresh file list">
+                <i class="ri-refresh-line"></i>
+            </button>
+        </div>
+
+        <!-- Database Files List with Selection -->
+        <div class="database-files-container">
+            <div class="database-files-loading" id="{{ feature_name }}-database-files-loading" style="display: none;">
+                <i class="ri-loader-4-line" style="animation: spin 1s linear infinite;"></i>
+                <p>Loading files...</p>
+            </div>
+            
+            <div class="database-files-empty" id="{{ feature_name }}-database-files-empty" style="display: none;">
+                <i class="ri-inbox-line"></i>
+                <p>No files found. Upload some files first or try adjusting your search.</p>
+            </div>
+            
+            <div class="database-files-list" id="{{ feature_name }}-database-files-list">
+                <!-- Files will be dynamically loaded here -->
+            </div>
+        </div>
+
+        <!-- Selection Actions -->
+        <div class="selection-actions">
+            <div class="selection-info">
+                <span id="{{ feature_name }}-selected-count">0</span> file(s) selected
+            </div>
+            
+            <div class="selection-buttons">
+                <button type="button" class="select-action-btn select-action-btn--secondary" id="{{ feature_name }}-clear-selection-btn">
+                    <i class="ri-close-line"></i> Clear Selection
+                </button>
+                <button type="button" class="select-action-btn select-action-btn--primary" id="{{ feature_name }}-use-selected-btn" disabled>
+                    <i class="ri-check-line"></i> Use Selected
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Uploaded/Selected files section - shown in both modes -->
+    <div class="uploaded-files">
+        <h3 class="uploaded-files__title">
+            <i class="ri-file-list-line"></i> Files for Processing
+        </h3>
+        <div id="{{ feature_name }}-files-container">
+            <div class="uploaded-files__empty">
+                No files selected. Upload or select files above to begin.
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Inline styles for animations and layout -->
+<style>
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    
+    .upload-section__mode-toggle {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+    }
+    
+    .mode-toggle-btn {
+        padding: 8px 16px;
+        border: 2px solid #ddd;
+        background: white;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    
+    .mode-toggle-btn:hover {
+        border-color: #007bff;
+        color: #007bff;
+    }
+    
+    .mode-toggle-btn--active {
+        background: #007bff;
+        color: white;
+        border-color: #007bff;
+    }
+    
+    .database-files-controls {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+    }
+    
+    .search-container {
+        flex: 1;
+        min-width: 250px;
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+    
+    .search-icon {
+        position: absolute;
+        left: 10px;
+        color: #999;
+        pointer-events: none;
+    }
+    
+    .file-search-input {
+        width: 100%;
+        padding: 10px 10px 10px 35px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+    
+    .file-search-input:focus {
+        outline: none;
+        border-color: #007bff;
+        box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+    }
+    
+    .filter-controls {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .source-filter {
+        padding: 10px 12px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+        background: white;
+        cursor: pointer;
+    }
+    
+    .refresh-btn {
+        padding: 10px 12px;
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .refresh-btn:hover {
+        background: #f5f5f5;
+    }
+    
+    .database-files-container {
+        max-height: 400px;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        margin-bottom: 15px;
+        background: #fafafa;
+    }
+    
+    .database-files-loading,
+    .database-files-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 20px;
+        text-align: center;
+        color: #999;
+    }
+    
+    .database-files-list {
+        padding: 10px;
+    }
+    
+    .database-file-item {
+        display: flex;
+        align-items: center;
+        padding: 12px;
+        margin-bottom: 8px;
+        background: white;
+        border: 1px solid #e0e0e0;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .database-file-item:hover {
+        border-color: #007bff;
+        background: #f0f7ff;
+    }
+    
+    .database-file-item--selected {
+        background: #e7f3ff;
+        border-color: #007bff;
+    }
+    
+    .database-file-checkbox {
+        margin-right: 12px;
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+    }
+    
+    .database-file-icon {
+        margin-right: 10px;
+        font-size: 18px;
+        color: #e74c3c;
+    }
+    
+    .database-file-info {
+        flex: 1;
+    }
+    
+    .database-file-name {
+        font-weight: 500;
+        margin-bottom: 4px;
+        word-break: break-word;
+    }
+    
+    .database-file-meta {
+        font-size: 12px;
+        color: #999;
+    }
+    
+    .database-file-size {
+        margin-right: 10px;
+    }
+    
+    .database-file-source {
+        display: inline-block;
+        padding: 2px 6px;
+        background: #e8e8e8;
+        border-radius: 3px;
+        font-size: 11px;
+        text-transform: uppercase;
+        font-weight: 600;
+    }
+    
+    .selection-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px;
+        background: #f5f5f5;
+        border-radius: 6px;
+        margin-bottom: 20px;
+    }
+    
+    .selection-info {
+        font-size: 14px;
+        color: #666;
+    }
+    
+    .selection-buttons {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .select-action-btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    
+    .select-action-btn--secondary {
+        background: white;
+        border: 1px solid #ddd;
+        color: #333;
+    }
+    
+    .select-action-btn--secondary:hover {
+        background: #f5f5f5;
+    }
+    
+    .select-action-btn--primary {
+        background: #007bff;
+        color: white;
+    }
+    
+    .select-action-btn--primary:hover:not(:disabled) {
+        background: #0056b3;
+    }
+    
+    .select-action-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+</style>
+

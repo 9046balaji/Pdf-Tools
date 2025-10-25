@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - PDF Tool</title>
+    <link rel="stylesheet" href="/static/css/login.css">
+    <meta name="csrf-token" content="{{ csrf_token() if csrf_token else '' }}">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <h1>Create Account</h1>
+                <p>Sign up for a new account</p>
+            </div>
+            
+            <form id="register-form" class="login-form">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="confirm_password">Confirm Password</label>
+                    <input type="password" id="confirm_password" name="confirm_password" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Create Account</button>
+                
+                <div class="form-links">
+                    <a href="/login">Already have an account?</a>
+                </div>
+            </form>
+            
+            <div id="message" class="message" style="display: none;"></div>
+        </div>
+    </div>
+
+    <!-- Error handling scripts -->
+    <script src="/static/js/error-handler.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const registerForm = document.getElementById('register-form');
+            const messageDiv = document.getElementById('message');
+            
+            registerForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(registerForm);
+                const data = {
+                    username: formData.get('username'),
+                    email: formData.get('email'),
+                    password: formData.get('password'),
+                    confirm_password: formData.get('confirm_password')
+                };
+                
+                // Validate passwords match
+                if (data.password !== data.confirm_password) {
+                    const message = 'Passwords do not match';
+                    showMessage(message, 'error');
+                    window.ErrorHandler.showErrorNotification(message, { type: 'error' });
+                    return;
+                }
+                
+                // Use retry handler for registration
+                window.RetryHandler.executeWithRetry(() => 
+                    fetch('/register', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                        },
+                        body: JSON.stringify(data)
+                    })
+                )
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showMessage(data.error, 'error');
+                        // Log error with error handler
+                        window.ErrorHandler.logError(new Error(data.error), { operation: 'user_registration' });
+                        // Show user-friendly notification
+                        window.ErrorHandler.showErrorNotification(data.error, { type: 'error' });
+                    } else {
+                        showMessage('Registration successful! Redirecting to login...', 'success');
+                        // Show success notification
+                        window.ErrorHandler.showErrorNotification('Registration successful!', { type: 'success' });
+                        // Redirect to login after a short delay
+                        setTimeout(() => {
+                            window.location.href = data.redirect || '/login';
+                        }, 2000);
+                    }
+                })
+                .catch(error => {
+                    const message = 'Registration failed: ' + error;
+                    showMessage(message, 'error');
+                    // Log error with error handler
+                    window.ErrorHandler.logError(error, { operation: 'user_registration' });
+                    // Show user-friendly notification
+                    const category = window.ErrorHandler.categorizeError(error);
+                    const userMessage = window.ErrorHandler.getUserFriendlyMessage(error, category);
+                    window.ErrorHandler.showErrorNotification(userMessage, { type: 'error' });
+                });
+            });
+            
+            // Function to show message
+            function showMessage(message, type) {
+                messageDiv.textContent = message;
+                messageDiv.className = 'message ' + type;
+                messageDiv.style.display = 'block';
+                
+                // Hide message after 5 seconds
+                setTimeout(() => {
+                    messageDiv.style.display = 'none';
+                }, 5000);
+            }
+        });
+    </script>
+</body>
+</html>

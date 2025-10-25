@@ -1,0 +1,334 @@
+/* ============================================
+   PARALLEL TASK QUEUE PANEL STYLES
+   ============================================ */
+
+.parallel-queue-panel {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 420px;
+  max-height: 600px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  display: none;
+  flex-direction: column;
+  z-index: 9999;
+  animation: slideInRight 0.3s ease-out;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(450px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.parallel-queue-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 12px 12px 0 0;
+}
+
+.parallel-queue-title {
+  margin: 0;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.parallel-queue-close {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: white;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.parallel-queue-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: scale(1.05);
+}
+
+.parallel-queue-content {
+  flex: 1;
+  overflow-y: auto;
+  background: white;
+  padding: 16px;
+  border-radius: 0 0 12px 12px;
+}
+
+/* Queue Stats */
+.queue-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.queue-stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #f3f4f6;
+}
+
+.queue-stat strong {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.queue-stat.running {
+  color: #0066cc;
+  background: rgba(0, 102, 204, 0.1);
+}
+
+.queue-stat.queued {
+  color: #666;
+  background: rgba(100, 100, 100, 0.1);
+}
+
+.queue-stat.completed {
+  color: #059669;
+  background: rgba(5, 150, 105, 0.1);
+}
+
+.queue-stat.failed {
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.1);
+}
+
+/* Overall Progress */
+.queue-progress {
+  width: 100%;
+  height: 6px;
+  background: #e5e7eb;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.queue-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #059669, #10b981);
+  transition: width 0.3s ease;
+  border-radius: 3px;
+}
+
+/* Task List */
+.queue-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.queue-task-item {
+  padding: 12px;
+  border-radius: 8px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  transition: all 0.2s ease;
+}
+
+.queue-task-item:hover {
+  background: #f3f4f6;
+  border-color: #d1d5db;
+}
+
+.queue-task-item.queued {
+  opacity: 0.8;
+  border-left: 3px solid #666;
+}
+
+.queue-task-item.progress {
+  border-left: 3px solid #0066cc;
+  background: rgba(0, 102, 204, 0.05);
+}
+
+.queue-task-item.success {
+  opacity: 0.7;
+  border-left: 3px solid #059669;
+  background: rgba(5, 150, 105, 0.05);
+}
+
+.queue-task-item.failure {
+  border-left: 3px solid #dc2626;
+  background: rgba(220, 38, 38, 0.05);
+}
+
+.queue-task-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.queue-task-operation {
+  font-weight: 600;
+  font-size: 13px;
+  color: #1f2937;
+  flex: 1;
+}
+
+.queue-task-status {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: white;
+  color: #666;
+  white-space: nowrap;
+}
+
+.queue-task-file {
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queue-task-message {
+  font-size: 12px;
+  color: #4b5563;
+  margin-top: 6px;
+}
+
+.queue-task-error {
+  font-size: 12px;
+  color: #dc2626;
+  margin-top: 6px;
+  padding: 6px;
+  background: rgba(220, 38, 38, 0.1);
+  border-radius: 4px;
+}
+
+.queue-task-progress {
+  margin: 8px 0;
+}
+
+.queue-task-progress-bar {
+  width: 100%;
+  height: 4px;
+  background: #d1d5db;
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+
+.queue-task-progress-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.queue-task-progress-bar {
+  background: linear-gradient(90deg, #0066cc, #0088ff);
+  border-radius: 2px;
+}
+
+.queue-task-download {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 12px;
+  background: #059669;
+  color: white;
+  text-decoration: none;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.queue-task-download:hover {
+  background: #047857;
+  transform: translateY(-2px);
+}
+
+/* Scrollbar styling */
+.parallel-queue-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.parallel-queue-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.parallel-queue-content::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 3px;
+}
+
+.parallel-queue-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .parallel-queue-panel {
+    width: 320px;
+    bottom: 10px;
+    right: 10px;
+    max-height: 500px;
+  }
+
+  .queue-stats {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 480px) {
+  .parallel-queue-panel {
+    width: calc(100vw - 20px);
+    bottom: 10px;
+    right: 10px;
+    left: 10px;
+    max-height: 400px;
+  }
+
+  .parallel-queue-title {
+    font-size: 14px;
+  }
+
+  .queue-task-operation {
+    font-size: 12px;
+  }
+}

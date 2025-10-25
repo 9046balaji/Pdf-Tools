@@ -1,0 +1,466 @@
+{% extends "base.html" %}
+
+{% block title %}User Profile - PDF Tool{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="profile">
+        <div class="profile__header">
+            <h1 class="profile__title">User Profile</h1>
+            <p class="profile__subtitle">Manage your account settings</p>
+        </div>
+        
+        <div class="profile__grid">
+            <!-- Basic Information Card -->
+            <div class="profile__card">
+                <div class="card__header">
+                    <h2 class="card__title">
+                        <i class="ri-user-line"></i>
+                        Basic Information
+                    </h2>
+                </div>
+                
+                <div class="card__content">
+                    <div class="form__group">
+                        <label class="form__label">Username</label>
+                        <p class="form__value">{{ user.username }}</p>
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label">Email</label>
+                        <p class="form__value">{{ user.email }}</p>
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label">First Name</label>
+                        <p class="form__value">{{ user.first_name or 'Not set' }}</p>
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label">Last Name</label>
+                        <p class="form__value">{{ user.last_name or 'Not set' }}</p>
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label">Phone Number</label>
+                        <p class="form__value">{{ user.phone_number or 'Not set' }}</p>
+                    </div>
+                    
+                    <button class="btn btn--primary" onclick="openEditProfileModal()">
+                        <i class="ri-edit-line"></i>
+                        Edit Profile
+                    </button>
+                    
+                    <button class="btn btn--outline" onclick="window.location.href='/profile/settings'">
+                        <i class="ri-settings-line"></i>
+                        Settings
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Personal Details Card -->
+            <div class="profile__card">
+                <div class="card__header">
+                    <h2 class="card__title">
+                        <i class="ri-profile-line"></i>
+                        Personal Details
+                    </h2>
+                </div>
+                
+                <div class="card__content">
+                    <div class="form__group">
+                        <label class="form__label">Bio</label>
+                        <p class="form__value">{{ user.bio or 'Not set' }}</p>
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label">Date of Birth</label>
+                        <p class="form__value">{{ user.date_of_birth.strftime('%B %d, %Y') if user.date_of_birth else 'Not set' }}</p>
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label">Location</label>
+                        <p class="form__value">{{ user.location or 'Not set' }}</p>
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label">Website</label>
+                        <p class="form__value">{{ user.website or 'Not set' }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Professional Information Card -->
+            <div class="profile__card">
+                <div class="card__header">
+                    <h2 class="card__title">
+                        <i class="ri-briefcase-line"></i>
+                        Professional Information
+                    </h2>
+                </div>
+                
+                <div class="card__content">
+                    <div class="form__group">
+                        <label class="form__label">Company</label>
+                        <p class="form__value">{{ user.company or 'Not set' }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Preferences Card -->
+            <div class="profile__card">
+                <div class="card__header">
+                    <h2 class="card__title">
+                        <i class="ri-settings-line"></i>
+                        Preferences
+                    </h2>
+                </div>
+                
+                <div class="card__content">
+                    <div class="form__group">
+                        <label class="form__label">Timezone</label>
+                        <p class="form__value">{{ user.timezone or 'Not set' }}</p>
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label">Language</label>
+                        <p class="form__value">{{ user.language or 'Not set' }}</p>
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label">Member Since</label>
+                        <p class="form__value">{{ user.created_at.strftime('%B %d, %Y') }}</p>
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label">Last Login</label>
+                        <p class="form__value">{{ user.last_login.strftime('%B %d, %Y at %H:%M') if user.last_login else 'Never' }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Security Card -->
+            <div class="profile__card">
+                <div class="card__header">
+                    <h2 class="card__title">
+                        <i class="ri-lock-line"></i>
+                        Security
+                    </h2>
+                </div>
+                
+                <div class="card__content">
+                    <button class="btn btn--outline" onclick="openChangePasswordModal()">
+                        <i class="ri-key-line"></i>
+                        Change Password
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Profile Modal -->
+<div class="modal" id="edit-profile-modal">
+    <div class="modal__content">
+        <div class="modal__header">
+            <h3 class="modal__title">Edit Profile</h3>
+            <button class="modal__close" onclick="closeEditProfileModal()">
+                <i class="ri-close-line"></i>
+            </button>
+        </div>
+        
+        <div class="modal__body">
+            <form id="edit-profile-form">
+                <!-- Basic Information Section -->
+                <div class="form__section">
+                    <h4 class="form__section-title">Basic Information</h4>
+                    
+                    <div class="form__group">
+                        <label class="form__label" for="username">Username</label>
+                        <input type="text" class="form__input" id="username" name="username" value="{{ user.username }}" required>
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label" for="email">Email</label>
+                        <input type="email" class="form__input" id="email" name="email" value="{{ user.email }}" required>
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label" for="first-name">First Name</label>
+                        <input type="text" class="form__input" id="first-name" name="first_name" value="{{ user.first_name or '' }}">
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label" for="last-name">Last Name</label>
+                        <input type="text" class="form__input" id="last-name" name="last_name" value="{{ user.last_name or '' }}">
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label" for="phone">Phone Number</label>
+                        <input type="tel" class="form__input" id="phone" name="phone_number" value="{{ user.phone_number or '' }}">
+                    </div>
+                </div>
+                
+                <!-- Personal Details Section -->
+                <div class="form__section">
+                    <h4 class="form__section-title">Personal Details</h4>
+                    
+                    <div class="form__group">
+                        <label class="form__label" for="bio">Bio</label>
+                        <textarea class="form__input" id="bio" name="bio" rows="3">{{ user.bio or '' }}</textarea>
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label" for="date-of-birth">Date of Birth</label>
+                        <input type="date" class="form__input" id="date-of-birth" name="date_of_birth" value="{{ user.date_of_birth.strftime('%Y-%m-%d') if user.date_of_birth else '' }}">
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label" for="location">Location</label>
+                        <input type="text" class="form__input" id="location" name="location" value="{{ user.location or '' }}">
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label" for="website">Website</label>
+                        <input type="url" class="form__input" id="website" name="website" value="{{ user.website or '' }}">
+                    </div>
+                </div>
+                
+                <!-- Professional Information Section -->
+                <div class="form__section">
+                    <h4 class="form__section-title">Professional Information</h4>
+                    
+                    <div class="form__group">
+                        <label class="form__label" for="company">Company</label>
+                        <input type="text" class="form__input" id="company" name="company" value="{{ user.company or '' }}">
+                    </div>
+                </div>
+                
+                <!-- Preferences Section -->
+                <div class="form__section">
+                    <h4 class="form__section-title">Preferences</h4>
+                    
+                    <div class="form__group">
+                        <label class="form__label" for="timezone">Timezone</label>
+                        <select class="form__input" id="timezone" name="timezone">
+                            <option value="">Select Timezone</option>
+                            <option value="UTC" {% if user.timezone == 'UTC' %}selected{% endif %}>UTC</option>
+                            <option value="America/New_York" {% if user.timezone == 'America/New_York' %}selected{% endif %}>Eastern Time (US & Canada)</option>
+                            <option value="America/Chicago" {% if user.timezone == 'America/Chicago' %}selected{% endif %}>Central Time (US & Canada)</option>
+                            <option value="America/Denver" {% if user.timezone == 'America/Denver' %}selected{% endif %}>Mountain Time (US & Canada)</option>
+                            <option value="America/Los_Angeles" {% if user.timezone == 'America/Los_Angeles' %}selected{% endif %}>Pacific Time (US & Canada)</option>
+                            <option value="Europe/London" {% if user.timezone == 'Europe/London' %}selected{% endif %}>London</option>
+                            <option value="Europe/Paris" {% if user.timezone == 'Europe/Paris' %}selected{% endif %}>Paris</option>
+                            <option value="Asia/Tokyo" {% if user.timezone == 'Asia/Tokyo' %}selected{% endif %}>Tokyo</option>
+                            <option value="Asia/Shanghai" {% if user.timezone == 'Asia/Shanghai' %}selected{% endif %}>Shanghai</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form__group">
+                        <label class="form__label" for="language">Language</label>
+                        <select class="form__input" id="language" name="language">
+                            <option value="">Select Language</option>
+                            <option value="en" {% if user.language == 'en' %}selected{% endif %}>English</option>
+                            <option value="es" {% if user.language == 'es' %}selected{% endif %}>Spanish</option>
+                            <option value="fr" {% if user.language == 'fr' %}selected{% endif %}>French</option>
+                            <option value="de" {% if user.language == 'de' %}selected{% endif %}>German</option>
+                            <option value="ja" {% if user.language == 'ja' %}selected{% endif %}>Japanese</option>
+                            <option value="zh" {% if user.language == 'zh' %}selected{% endif %}>Chinese</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form__actions">
+                    <button type="button" class="btn btn--outline" onclick="closeEditProfileModal()">Cancel</button>
+                    <button type="submit" class="btn btn--primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal" id="change-password-modal">
+    <div class="modal__content">
+        <div class="modal__header">
+            <h3 class="modal__title">Change Password</h3>
+            <button class="modal__close" onclick="closeChangePasswordModal()">
+                <i class="ri-close-line"></i>
+            </button>
+        </div>
+        
+        <div class="modal__body">
+            <form id="change-password-form">
+                <div class="form__group">
+                    <label class="form__label" for="current-password">Current Password</label>
+                    <input type="password" class="form__input" id="current-password" name="current_password" required>
+                </div>
+                
+                <div class="form__group">
+                    <label class="form__label" for="new-password">New Password</label>
+                    <input type="password" class="form__input" id="new-password" name="new_password" required>
+                    <div class="password-strength">
+                        <div class="password-strength-meter"></div>
+                    </div>
+                    <p class="password-strength-text"></p>
+                </div>
+                
+                <div class="form__group">
+                    <label class="form__label" for="confirm-password">Confirm New Password</label>
+                    <input type="password" class="form__input" id="confirm-password" name="confirm_password" required>
+                </div>
+                
+                <div class="form__actions">
+                    <button type="button" class="btn btn--outline" onclick="closeChangePasswordModal()">Cancel</button>
+                    <button type="submit" class="btn btn--primary">Change Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Open edit profile modal
+    function openEditProfileModal() {
+        document.getElementById('edit-profile-modal').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    // Close edit profile modal
+    function closeEditProfileModal() {
+        document.getElementById('edit-profile-modal').classList.remove('active');
+        document.body.style.overflow = '';
+    }
+    
+    // Open change password modal
+    function openChangePasswordModal() {
+        document.getElementById('change-password-modal').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    // Close change password modal
+    function closeChangePasswordModal() {
+        document.getElementById('change-password-modal').classList.remove('active');
+        document.body.style.overflow = '';
+    }
+    
+    // Handle edit profile form submission
+    document.getElementById('edit-profile-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const data = Object.fromEntries(formData);
+        
+        fetch('/api/user/profile', {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Profile updated successfully!');
+                closeEditProfileModal();
+                // Reload the page to show updated information
+                location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => {
+            alert('Error updating profile: ' + error.message);
+        });
+    });
+    
+    // Handle change password form submission
+    document.getElementById('change-password-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const data = Object.fromEntries(formData);
+        
+        // Check if passwords match
+        if (data.new_password !== data.confirm_password) {
+            alert('New passwords do not match!');
+            return;
+        }
+        
+        fetch('/api/user/change-password', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Password changed successfully!');
+                closeChangePasswordModal();
+                // Reset form
+                this.reset();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => {
+            alert('Error changing password: ' + error.message);
+        });
+    });
+    
+    // Password strength meter
+    document.getElementById('new-password').addEventListener('input', function() {
+        const password = this.value;
+        const strengthMeter = document.querySelector('.password-strength-meter');
+        const strengthText = document.querySelector('.password-strength-text');
+        
+        let strength = 0;
+        let strengthTextValue = '';
+        
+        if (password.length >= 8) strength++;
+        if (/[A-Z]/.test(password)) strength++;
+        if (/[a-z]/.test(password)) strength++;
+        if (/[0-9]/.test(password)) strength++;
+        if (/[^A-Za-z0-9]/.test(password)) strength++;
+        
+        strengthMeter.style.width = (strength * 20) + '%';
+        
+        if (strength < 2) {
+            strengthTextValue = 'Weak';
+            strengthMeter.style.backgroundColor = '#ef4444';
+        } else if (strength < 4) {
+            strengthTextValue = 'Medium';
+            strengthMeter.style.backgroundColor = '#f59e0b';
+        } else {
+            strengthTextValue = 'Strong';
+            strengthMeter.style.backgroundColor = '#10b981';
+        }
+        
+        strengthText.textContent = strengthTextValue;
+    });
+    
+    // Close modals when clicking outside
+    document.querySelectorAll('.modal').forEach(modal => {
+        modal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+    });
+    
+    // Close modals with Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.modal.active').forEach(modal => {
+                modal.classList.remove('active');
+                document.body.style.overflow = '';
+            });
+        }
+    });
+</script>
+{% endblock %}

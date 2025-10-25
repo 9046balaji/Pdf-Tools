@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+
+{% block title %}All PDF Tools - PDF Tool{% endblock %}
+
+{% block content %}
+<section class="tools-header">
+    <div class="container">
+        <h1 class="tools-header__title">All PDF Tools</h1>
+        <p class="tools-header__description">
+            Professional PDF processing tools for all your document needs. 
+            From basic operations to advanced features, we've got you covered.
+        </p>
+    </div>
+</section>
+
+<section class="tools-categories">
+    <div class="container">
+        <div class="category-tabs">
+            <button class="category-tab active" data-category="all">All Tools</button>
+            <button class="category-tab" data-category="basic">Basic Operations</button>
+            <button class="category-tab" data-category="editing">Editing</button>
+            <button class="category-tab" data-category="security">Security</button>
+            <button class="category-tab" data-category="conversion">Conversion</button>
+        </div>
+        
+        <div class="tools-grid" id="tools-grid">
+            <!-- Basic Operations -->
+            <div class="tool-card" data-category="basic">
+                <div class="tool-card__icon">
+                    <i class="ri-file-copy-line"></i>
+                </div>
+                <h3 class="tool-card__title">Merge PDFs</h3>
+                <p class="tool-card__description">Combine multiple PDF files into one document</p>
+                <button class="btn btn--outline" onclick="openTool('merge')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="basic">
+                <div class="tool-card__icon">
+                    <i class="ri-scissors-line"></i>
+                </div>
+                <h3 class="tool-card__title">Split PDF</h3>
+                <p class="tool-card__description">Split PDF into individual pages or ranges</p>
+                <button class="btn btn--outline" onclick="openTool('split')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="basic">
+                <div class="tool-card__icon">
+                    <i class="ri-compasses-2-line"></i>
+                </div>
+                <h3 class="tool-card__title">Compress PDF</h3>
+                <p class="tool-card__description">Reduce file size while maintaining quality</p>
+                <button class="btn btn--outline" onclick="openTool('compress')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="basic">
+                <div class="tool-card__icon">
+                    <i class="ri-text"></i>
+                </div>
+                <h3 class="tool-card__title">Extract Text</h3>
+                <p class="tool-card__description">Extract text content from PDF files</p>
+                <button class="btn btn--outline" onclick="openTool('extract')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="basic">
+                <div class="tool-card__icon">
+                    <i class="ri-refresh-line"></i>
+                </div>
+                <h3 class="tool-card__title">Rotate Pages</h3>
+                <p class="tool-card__description">Rotate PDF pages to correct orientation</p>
+                <button class="btn btn--outline" onclick="openTool('rotate')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="basic">
+                <div class="tool-card__icon">
+                    <i class="ri-file-transfer-line"></i>
+                </div>
+                <h3 class="tool-card__title">Convert Format</h3>
+                <p class="tool-card__description">Convert PDF to other formats</p>
+                <button class="btn btn--outline" onclick="openTool('convert')">Use Tool</button>
+            </div>
+            
+            <!-- Editing Tools -->
+            <div class="tool-card" data-category="editing">
+                <div class="tool-card__icon">
+                    <i class="ri-water-flash-line"></i>
+                </div>
+                <h3 class="tool-card__title">Add Watermark</h3>
+                <p class="tool-card__description">Add text or image watermarks to PDFs</p>
+                <button class="btn btn--outline" onclick="openTool('watermark')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="editing">
+                <div class="tool-card__icon">
+                    <i class="ri-edit-line"></i>
+                </div>
+                <h3 class="tool-card__title">Sign PDF</h3>
+                <p class="tool-card__description">Add electronic signatures to documents</p>
+                <button class="btn btn--outline" onclick="openTool('sign')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="editing">
+                <div class="tool-card__icon">
+                    <i class="ri-sticky-note-line"></i>
+                </div>
+                <h3 class="tool-card__title">Add Annotations</h3>
+                <p class="tool-card__description">Add notes, highlights, and comments to PDFs</p>
+                <button class="btn btn--outline" onclick="openTool('annotate')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="editing">
+                <div class="tool-card__icon">
+                    <i class="ri-edit-box-line"></i>
+                </div>
+                <h3 class="tool-card__title">Add Text</h3>
+                <p class="tool-card__description">Insert text content into PDF documents</p>
+                <button class="btn btn--outline" onclick="openTool('add-text')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="editing">
+                <div class="tool-card__icon">
+                    <i class="ri-layout-line"></i>
+                </div>
+                <h3 class="tool-card__title">Organize Pages</h3>
+                <p class="tool-card__description">Reorder, delete, or insert pages in your PDF</p>
+                <button class="btn btn--outline" onclick="openTool('organize')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="editing">
+                <div class="tool-card__icon">
+                    <i class="ri-crop-line"></i>
+                </div>
+                <h3 class="tool-card__title">Crop Pages</h3>
+                <p class="tool-card__description">Remove unwanted edges from PDF pages</p>
+                <button class="btn btn--outline" onclick="openTool('crop')">Use Tool</button>
+            </div>
+            
+            <!-- Security Tools -->
+            <div class="tool-card" data-category="security">
+                <div class="tool-card__icon">
+                    <i class="ri-lock-line"></i>
+                </div>
+                <h3 class="tool-card__title">Protect PDF</h3>
+                <p class="tool-card__description">Add password protection to PDF files</p>
+                <button class="btn btn--outline" onclick="openTool('protect')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="security">
+                <div class="tool-card__icon">
+                    <i class="ri-lock-unlock-line"></i>
+                </div>
+                <h3 class="tool-card__title">Unlock PDF</h3>
+                <p class="tool-card__description">Remove password protection from PDF files</p>
+                <button class="btn btn--outline" onclick="openTool('unlock')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="security">
+                <div class="tool-card__icon">
+                    <i class="ri-eye-off-line"></i>
+                </div>
+                <h3 class="tool-card__title">Redact Content</h3>
+                <p class="tool-card__description">Permanently remove sensitive information</p>
+                <button class="btn btn--outline" onclick="openTool('redact')">Use Tool</button>
+            </div>
+            
+            <!-- Conversion Tools -->
+            <div class="tool-card" data-category="conversion">
+                <div class="tool-card__icon">
+                    <i class="ri-file-word-line"></i>
+                </div>
+                <h3 class="tool-card__title">Word to PDF</h3>
+                <p class="tool-card__description">Convert Word documents to PDF format</p>
+                <button class="btn btn--outline" onclick="openTool('word-to-pdf')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="conversion">
+                <div class="tool-card__icon">
+                    <i class="ri-file-ppt-line"></i>
+                </div>
+                <h3 class="tool-card__title">PowerPoint to PDF</h3>
+                <p class="tool-card__description">Convert PowerPoint presentations to PDF</p>
+                <button class="btn btn--outline" onclick="openTool('powerpoint-to-pdf')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="conversion">
+                <div class="tool-card__icon">
+                    <i class="ri-file-excel-line"></i>
+                </div>
+                <h3 class="tool-card__title">Excel to PDF</h3>
+                <p class="tool-card__description">Convert Excel spreadsheets to PDF format</p>
+                <button class="btn btn--outline" onclick="openTool('excel-to-pdf')">Use Tool</button>
+            </div>
+            
+            <!-- Additional Conversion Tools -->
+            <div class="tool-card" data-category="conversion">
+                <div class="tool-card__icon">
+                    <i class="ri-file-code-line"></i>
+                </div>
+                <h3 class="tool-card__title">HTML to PDF</h3>
+                <p class="tool-card__description">Convert HTML documents to PDF format</p>
+                <button class="btn btn--outline" onclick="openTool('html-to-pdf')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="conversion">
+                <div class="tool-card__icon">
+                    <i class="ri-file-ppt-line"></i>
+                </div>
+                <h3 class="tool-card__title">PDF to PowerPoint</h3>
+                <p class="tool-card__description">Convert PDF documents to PowerPoint format</p>
+                <button class="btn btn--outline" onclick="openTool('pdf-to-powerpoint')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="conversion">
+                <div class="tool-card__icon">
+                    <i class="ri-file-code-line"></i>
+                </div>
+                <h3 class="tool-card__title">IPYNB to PDF</h3>
+                <p class="tool-card__description">Convert Jupyter notebooks to PDF format</p>
+                <button class="btn btn--outline" onclick="openTool('ipynb-to-pdf')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="conversion">
+                <div class="tool-card__icon">
+                    <i class="ri-file-word-line"></i>
+                </div>
+                <h3 class="tool-card__title">IPYNB to DOCX</h3>
+                <p class="tool-card__description">Convert Jupyter notebooks to Word documents</p>
+                <button class="btn btn--outline" onclick="openTool('ipynb-to-docx')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="conversion">
+                <div class="tool-card__icon">
+                    <i class="ri-file-code-line"></i>
+                </div>
+                <h3 class="tool-card__title">PY to IPYNB</h3>
+                <p class="tool-card__description">Convert Python scripts to Jupyter notebooks</p>
+                <button class="btn btn--outline" onclick="openTool('py-to-ipynb')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="conversion">
+                <div class="tool-card__icon">
+                    <i class="ri-file-code-line"></i>
+                </div>
+                <h3 class="tool-card__title">PY to PDF</h3>
+                <p class="tool-card__description">Convert Python scripts to PDF format</p>
+                <button class="btn btn--outline" onclick="openTool('py-to-pdf')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="conversion">
+                <div class="tool-card__icon">
+                    <i class="ri-file-code-line"></i>
+                </div>
+                <h3 class="tool-card__title">IPYNB to PY</h3>
+                <p class="tool-card__description">Convert Jupyter notebooks to Python scripts</p>
+                <button class="btn btn--outline" onclick="openTool('ipynb-to-py')">Use Tool</button>
+            </div>
+            
+            <div class="tool-card" data-category="conversion">
+                <div class="tool-card__icon">
+                    <i class="ri-file-word-line"></i>
+                </div>
+                <h3 class="tool-card__title">PY to DOCX</h3>
+                <p class="tool-card__description">Convert Python scripts to Word documents with syntax highlighting</p>
+                <button class="btn btn--outline" onclick="openTool('py-to-docx')">Use Tool</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- PDF Tool Modal -->
+<div class="modal" id="pdf-tool-modal">
+    <div class="modal__content">
+        <div class="modal__header">
+            <h3 class="modal__title" id="modal-title">PDF Tool</h3>
+            <button class="modal__close" id="modal-close">
+                <i class="ri-close-line"></i>
+            </button>
+        </div>
+        
+        <div class="modal__body" id="modal-body">
+            <!-- Tool content will be loaded here -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Category filtering functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        const categoryTabs = document.querySelectorAll('.category-tab');
+        const toolCards = document.querySelectorAll('.tool-card');
+        
+        categoryTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Update active tab
+                categoryTabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                // Filter tools
+                const category = tab.dataset.category;
+                toolCards.forEach(card => {
+                    if (category === 'all' || card.dataset.category === category) {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            });
+        });
+    });
+    
+    // Pass through to main app functions
+    function openTool(toolName) {
+        console.log('openTool called with:', toolName);
+        
+        // Wait for App to be available if it's not yet
+        if (window.App && window.App.openTool) {
+            console.log('✓ App is ready, opening tool:', toolName);
+            window.App.openTool(toolName);
+        } else {
+            console.warn('App not ready yet, waiting...');
+            // Try multiple times with a small delay
+            let attempts = 0;
+            const maxAttempts = 50; // 5 seconds with 100ms intervals
+            
+            const waitForApp = () => {
+                attempts++;
+                if (window.App && window.App.openTool) {
+                    console.log('✓ App ready after', attempts, 'attempts, opening tool:', toolName);
+                    window.App.openTool(toolName);
+                } else if (attempts < maxAttempts) {
+                    setTimeout(waitForApp, 100);
+                } else {
+                    console.error('✗ App failed to load after', attempts, 'attempts');
+                    alert('Application is still loading. Please try again in a moment.');
+                }
+            };
+            
+            waitForApp();
+        }
+    }
+</script>
+<script type="module" src="/static/js/error-handler.js"></script>
+<script type="module" src="/static/js/main.js"></script>
+<script type="module" src="/static/js/auth.js"></script>
+<script type="module" src="/static/js/pdf-tools.js"></script>
+{% endblock %}

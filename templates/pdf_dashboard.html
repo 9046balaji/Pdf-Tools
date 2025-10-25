@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PDF Operations Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+        h1, h2 { color: #333; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .card { background: #f9f9f9; border-radius: 5px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select { padding: 8px; width: 100%; box-sizing: border-box; }
+        .button { background: #4CAF50; color: white; border: none; padding: 10px 15px; cursor: pointer; border-radius: 3px; }
+        .danger { background: #f44336; }
+        .file-item { border: 1px solid #ddd; padding: 15px; border-radius: 4px; }
+        .file-name { font-weight: bold; margin-bottom: 8px; }
+        .file-meta { color: #666; font-size: 0.9em; }
+        .file-actions { margin-top: 15px; display: flex; gap: 8px; }
+        .operation-btn { padding: 6px 10px; background: #2196F3; color: white; border: none; border-radius: 3px; cursor: pointer; text-decoration: none; font-size: 0.8em; }
+        #dropzone { border: 2px dashed #ccc; padding: 40px; text-align: center; margin-bottom: 20px; }
+        #dropzone.highlight { border-color: #4CAF50; background: #e8f5e9; }
+        .hidden { display: none; }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); }
+        .modal-content { background: white; margin: 10% auto; padding: 20px; width: 50%; border-radius: 5px; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .close { float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .tabs { display: flex; margin-bottom: 20px; border-bottom: 1px solid #ddd; }
+        .tab { padding: 10px 20px; cursor: pointer; }
+        .tab.active { border-bottom: 2px solid #4CAF50; font-weight: bold; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>PDF Operations Dashboard</h1>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="upload">Upload</div>
+            <div class="tab" data-tab="files">My Files</div>
+            <div class="tab" data-tab="merge">Merge PDFs</div>
+        </div>
+        
+        <div id="upload" class="tab-content active">
+            <div class="card">
+                <h2>Upload New PDF</h2>
+                <div id="dropzone">
+                    <p>Drag and drop PDF files here, or click to select files</p>
+                    <input type="file" id="file-input" accept=".pdf" class="hidden">
+                    <button id="browse-btn" class="button">Browse Files</button>
+                </div>
+                <div id="upload-progress" class="hidden">
+                    <p>Uploading: <span id="upload-percentage">0%</span></p>
+                </div>
+            </div>
+        </div>
+        
+        <div id="files" class="tab-content">
+            <div class="card">
+                <h2>My PDF Files</h2>
+                {% if user_files %}
+                <div class="grid">
+                    {% for file in user_files %}
+                    <div class="file-item">
+                        <div class="file-name">{{ file.filename }}</div>
+                        <div class="file-meta">
+                            <div>Size: {{ (file.file_size / 1024)|round|int }} KB</div>
+                            <div>Pages: Unknown</div>
+                            <div>Uploaded: {{ file.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                        </div>
+                        <div class="file-actions">
+                            <a href="/download?id={{ file.id }}" class="operation-btn">Download</a>
+                            <button class="operation-btn extract-text-btn" data-id="{{ file.id }}">Extract Text</button>
+                            <button class="operation-btn rotate-btn" data-id="{{ file.id }}">Rotate</button>
+                            <button class="operation-btn extract-pages-btn" data-id="{{ file.id }}">Extract Pages</button>
+                            <button class="operation-btn split-btn" data-id="{{ file.id }}">Split</button>
+                            <button class="operation-btn select-merge-btn" data-id="{{ file.id }}" data-name="{{ file.filename }}">Select for Merge</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p>You don't have any PDF files yet. Upload one to get started.</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div id="merge" class="tab-content">
+            <div class="card">
+                <h2>Merge PDFs</h2>
+                <div id="selected-files">
+                    <p>No files selected for merging. Go to "My Files" tab and select files to merge.</p>
+                </div>
+                <button id="merge-btn" class="button" disabled>Merge Selected PDFs</button>
+            </div>
+        </div>
+        
+        <!-- Modals -->
+        <div id="rotate-modal" class="modal">
+            <div class="modal-content">
+                <span class="close">&times;</span>
+                <h2>Rotate PDF</h2>
+                <form id="rotate-form">
+                    <input type="hidden" id="rotate-file-id">
+                    <div class="form-group">
+                        <label for="rotation-angle">Rotation Angle:</label>
+                        <select id="rotation-angle">
+                            <option value="90">90° Clockwise</option>
+                            <option value="180">180°</option>
+                            <option value="270">90° Counter-clockwise</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="button">Rotate PDF</button>
+                </form>
+            </div>
+        </div>
+        
+        <div id="extract-pages-modal" class="modal">
+            <div class="modal-content">
+                <span class="close">&times;</span>
+                <h2>Extract Pages</h2>
+                <form id="extract-pages-form">
+                    <input type="hidden" id="extract-pages-file-id">
+                    <div class="form-group">
+                        <label for="pages-to-extract">Pages to Extract (comma-separated, starts at 0):</label>
+                        <input type="text" id="pages-to-extract" placeholder="0,1,3">
+                    </div>
+                    <button type="submit" class="button">Extract Pages</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- External JavaScript files -->
+    <script src="/static/js/error-handler.js"></script>
+    <script src="/static/js/main.js"></script>
+    <script src="/static/js/auth.js"></script>
+    <script src="/static/js/dashboard.js"></script>
+    <script src="/static/js/pdf-tools.js"></script>
+    <script src="/static/js/csrf-protection.js"></script>
+</body>
+</html>

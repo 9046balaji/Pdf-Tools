@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - PDF Tool{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/dashboard.css">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="dashboard">
+        <div class="dashboard__header">
+            <h1 class="dashboard__title">Dashboard</h1>
+            <p class="dashboard__subtitle">Manage your PDF files and operations</p>
+        </div>
+        
+        <div class="dashboard__wrapper">
+            <!-- Main Section: Upload -->
+            <div class="dashboard__main">
+                <div class="dashboard__grid">
+                    <!-- Upload Section -->
+                    <div class="dashboard__card">
+                        <div class="card__header">
+                            <h2 class="card__title">
+                                <i class="ri-upload-cloud-line"></i>
+                                Upload Files
+                            </h2>
+                        </div>
+                        
+                        <div class="card__content">
+                            <div class="upload__area" id="dashboard-upload">
+                                <i class="ri-upload-cloud-line upload__icon"></i>
+                                <p class="upload__text">Drop files here or click to browse</p>
+                                <p class="upload__subtext">Supported: PDF, DOCX, XLSX, PPTX, HTML, Python, Notebook, Text | Max: 500MB</p>
+                                <input type="file" class="upload__input" id="dashboard-files" accept=".pdf,.docx,.xlsx,.pptx,.html,.py,.ipynb,.txt" multiple>
+                            </div>
+                            
+                            <div class="upload__progress" id="upload-progress" style="display: none;">
+                                <div class="progress">
+                                    <div class="progress__bar" id="progress-bar"></div>
+                                </div>
+                                <p class="progress__text" id="progress-text">Uploading...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Files Section with Both Collapsible Buttons -->
+            <div class="dashboard__files-section">
+                <!-- Uploaded Files Button -->
+                <div class="dashboard__sidebar" id="uploaded-sidebar">
+                    <button class="sidebar__toggle sidebar__toggle--uploaded" id="uploaded-toggle" onclick="Dashboard.toggleSection('uploaded')">
+                        <div class="sidebar__toggle-content">
+                            <i class="ri-cloud-upload-line"></i>
+                            <span class="sidebar__toggle-label">Uploaded</span>
+                        </div>
+                        <span class="sidebar__badge" id="uploaded-badge">0</span>
+                    </button>
+                    
+                    <div class="sidebar__header-bar sidebar__header-bar--uploaded" style="display:none;">
+                        <span class="sidebar__header-title">Uploaded Files</span>
+                        <button class="sidebar__close-button" onclick="Dashboard.toggleSection('uploaded'); event.stopPropagation();">
+                            <i class="ri-close-line"></i>
+                            <span>Close</span>
+                        </button>
+                    </div>
+                    
+                    <div class="sidebar__content sidebar__content--uploaded" onclick="event.stopPropagation()">
+                        <div class="dashboard__card sidebar__card">
+                            <div class="card__content sidebar__files-content">
+                            <div class="search-container sidebar__search">
+                                <div class="search-input-wrapper">
+                                    <input type="text" id="file-search-uploaded" class="search-input" placeholder="Search..." 
+                                           onkeyup="Dashboard.filterFiles('uploaded')">
+                                    <i class="ri-search-line search-icon"></i>
+                                </div>
+                                <select class="sidebar__sort-select" onchange="Dashboard.sortFiles('uploaded', this.value);">
+                                    <option value="date-desc">Date (Newest)</option>
+                                    <option value="date-asc">Date (Oldest)</option>
+                                    <option value="name-asc">Name (A-Z)</option>
+                                    <option value="name-desc">Name (Z-A)</option>
+                                    <option value="size-desc">Size (Largest)</option>
+                                    <option value="size-asc">Size (Smallest)</option>
+                                </select>
+                            </div>                                <div class="files__container" id="uploaded-files-container">
+                                    <div class="empty-state">
+                                        <i class="ri-cloud-upload-line empty-state__icon"></i>
+                                        <h3 class="empty-state__title">No files</h3>
+                                        <p class="empty-state__text">Upload to get started</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Processed Files Button -->
+                <div class="dashboard__sidebar" id="processed-sidebar">
+                    <button class="sidebar__toggle sidebar__toggle--processed" id="processed-toggle" onclick="Dashboard.toggleSection('processed')">
+                        <div class="sidebar__toggle-content">
+                            <i class="ri-check-double-line"></i>
+                            <span class="sidebar__toggle-label">Processed</span>
+                        </div>
+                        <span class="sidebar__badge" id="processed-badge">0</span>
+                    </button>
+                    
+                    <div class="sidebar__header-bar sidebar__header-bar--processed" style="display:none;">
+                        <span class="sidebar__header-title">Processed Files</span>
+                        <button class="sidebar__close-button" onclick="Dashboard.toggleSection('processed'); event.stopPropagation();">
+                            <i class="ri-close-line"></i>
+                            <span>Close</span>
+                        </button>
+                    </div>
+                    
+                    <div class="sidebar__content sidebar__content--processed" onclick="event.stopPropagation()">
+                        <div class="dashboard__card sidebar__card">
+                            <div class="card__content sidebar__files-content">
+                            <div class="search-container sidebar__search">
+                                <div class="search-input-wrapper">
+                                    <input type="text" id="file-search-processed" class="search-input" placeholder="Search..." 
+                                           onkeyup="Dashboard.filterFiles('processed')">
+                                    <i class="ri-search-line search-icon"></i>
+                                </div>
+                                <select class="sidebar__sort-select" onchange="Dashboard.sortFiles('processed', this.value);">
+                                    <option value="date-desc">Date (Newest)</option>
+                                    <option value="date-asc">Date (Oldest)</option>
+                                    <option value="name-asc">Name (A-Z)</option>
+                                    <option value="name-desc">Name (Z-A)</option>
+                                    <option value="size-desc">Size (Largest)</option>
+                                    <option value="size-asc">Size (Smallest)</option>
+                                </select>
+                            </div>                                <div class="files__container" id="processed-files-container">
+                                    <div class="empty-state">
+                                        <i class="ri-check-double-line empty-state__icon"></i>
+                                        <h3 class="empty-state__title">No files</h3>
+                                        <p class="empty-state__text">Operations show here</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="/static/js/error-handler.js"></script>
+<script type="module" src="/static/js/main.js"></script>
+<script type="module" src="/static/js/auth.js"></script>
+<script type="module" src="/static/js/dashboard.js"></script>
+<script type="module" src="/static/js/pdf-tools.js"></script>
+<script type="module" src="/static/js/csrf-protection.js"></script>
+{% endblock %}
