@@ -231,60 +231,9 @@ class PDFProcessorBase:
             # if the thread is reused (e.g., in a Gunicorn worker)
             clear_correlation_id()
 
-    # --- Example of a Standardized Command Method ---
-    # (This method would be in a subclass)
-    
-    @with_error_handling
-    def merge_pdfs(
-        self, 
-        input_paths: List[str], 
-        output_path: str, 
-        params: Dict[str, Any]
-    ) -> str:
-        """
-        Example: Merges multiple PDFs.
-        Note the new standardized signature.
-        """
-        # --- Key Change: Input validation is now *inside* the method ---
-        if not input_paths or len(input_paths) < 2:
-            raise PDFValidationError("Merge command requires at least two input files.")
-            
-        # ... logic to validate files, e.g., self._validate_pdf(path) ...
-        
-        logger.info(f"Merging {len(input_paths)} files into {output_path}")
-        
-        merger = pypdf.PdfWriter()
-        for path in input_paths:
-            merger.append(path)
-            
-        # ... logic for self._safe_writer_write(merger, output_path) ...
-        merger.write(output_path)
-        merger.close()
-        
-        return f"Successfully merged {len(input_paths)} files to {output_path}"
-
-    @with_error_handling
-    def split_pdf(
-        self, 
-        input_paths: List[str], 
-        output_path: str, 
-        params: Dict[str, Any]
-    ) -> str:
-        """
-        Example: Splits a single PDF.
-        Note the new standardized signature.
-        """
-        # --- Key Change: Input validation is now *inside* the method ---
-        if not input_paths or len(input_paths) != 1:
-            raise PDFValidationError("Split command requires exactly one input file.")
-            
-        input_path = input_paths[0]
-        
-        # Get page range from params, e.g., pages = params.get("pages", "all")
-        # ... logic to validate file, self._validate_pdf(input_path) ...
-
-        logger.info(f"Splitting {input_path}...")
-        
-        # ... logic to split the PDF ...
-        
-        return f"Successfully split {input_path} to {output_path}"
+    # Note: Actual PDF operations (merge, split, rotate, etc.) are implemented
+    # in the specialized mixin classes:
+    # - PDFMergeSplitMixin (pdf_edit.py) - merge_pdfs, split_pdf
+    # - PDFTransformMixin (pdf_transform.py) - rotate_pdf, compress_pdf
+    # - PDFSecurityMixin (pdf_security.py) - protect_pdf, watermark_pdf
+    # - PDFConvertMixin (pdf_convert.py) - ipynb_to_pdf, py_to_ipynb

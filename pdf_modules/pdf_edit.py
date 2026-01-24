@@ -1,5 +1,6 @@
-from typing import List, Dict, Tuple, Optional, Any, Union
+from typing import List, Dict, Tuple, Optional, Any, Union, Callable
 from pathlib import Path
+from dataclasses import dataclass, field
 from .pdf_base import with_error_handling
 from .pdf_validation import PDFValidationMixin
 from common.exceptions import PDFOperationError
@@ -17,6 +18,7 @@ import argparse
 import subprocess
 import os
 import logging
+from datetime import datetime, timezone
 
 # Optional imports with fallbacks
 try:
@@ -38,11 +40,82 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+
+# ============================================================================
+# Enhanced Data Classes for Operation Results
+# ============================================================================
+
+@dataclass
+class MergeResult:
+    """Structured result for PDF merge operation."""
+    success: bool
+    output_path: str
+    total_pages: int = 0
+    files_merged: int = 0
+    bookmarks_merged: int = 0
+    metadata_preserved: bool = False
+    processing_time_ms: int = 0
+    error: Optional[str] = None
+    warnings: List[str] = field(default_factory=list)
+    
+    def to_dict(self) -> Dict:
+        return {
+            'success': self.success,
+            'output_path': self.output_path,
+            'total_pages': self.total_pages,
+            'files_merged': self.files_merged,
+            'bookmarks_merged': self.bookmarks_merged,
+            'metadata_preserved': self.metadata_preserved,
+            'processing_time_ms': self.processing_time_ms,
+            'error': self.error,
+            'warnings': self.warnings
+        }
+
+
+@dataclass
+class SplitResult:
+    """Structured result for PDF split operation."""
+    success: bool
+    output_dir: str
+    files_created: int = 0
+    pages_processed: int = 0
+    output_files: List[str] = field(default_factory=list)
+    processing_time_ms: int = 0
+    error: Optional[str] = None
+    
+    def to_dict(self) -> Dict:
+        return {
+            'success': self.success,
+            'output_dir': self.output_dir,
+            'files_created': self.files_created,
+            'pages_processed': self.pages_processed,
+            'output_files': self.output_files,
+            'processing_time_ms': self.processing_time_ms,
+            'error': self.error
+        }
+
+
+# ============================================================================
+# Progress Callback Type
+# ============================================================================
+
+# Progress callback signature: (current: int, total: int, message: str) -> None
+ProgressCallback = Callable[[int, int, str], None]
+
 class PDFMergeSplitMixin(PDFValidationMixin):
     """Mixin class for PDF merging and splitting functionality."""
     
     @with_error_handling
-    def merge_pdfs(self, input_paths: List[str], output_path: str, page_ranges: Optional[List[Tuple[int, int]]] = None, merge_bookmarks: bool = True, **kwargs) -> str:
+    def merge_pdfs(
+        self, 
+        input_paths: List[str], 
+        output_path: str, 
+        page_ranges: Optional[List[Tuple[int, int]]] = None, 
+        merge_bookmarks: bool = True,
+        preserve_metadata: bool = True,
+        progress_callback: Optional[ProgressCallback] = None,
+        **kwargs
+    ) -> Union[str, MergeResult]:
         """
         Merge multiple PDFs into a single file, with optional page range selection and bookmark merging.
         
@@ -51,18 +124,31 @@ class PDFMergeSplitMixin(PDFValidationMixin):
             output_path: Path where the merged PDF should be saved
             page_ranges: List of (start, end) tuples for page ranges per input (1-indexed), or None for all pages
             merge_bookmarks: Whether to merge outlines/bookmarks from source PDFs
-            **kwargs: Additional parameters (ignored)
+            preserve_metadata: Whether to preserve metadata from first PDF (title, author, etc.)
+            progress_callback: Optional callback function(current, total, message) for progress updates
+            **kwargs: Additional parameters:
+                - return_result: bool - If True, return MergeResult object instead of string
         
         Returns:
-            Success message with details
+            Success message string, or MergeResult object if return_result=True
         """
+        import time
+        start_time = time.time()
+        
+        return_result = kwargs.get('return_result', False)
+        warnings = []
+        
         if not input_paths:
+            if return_result:
+                return MergeResult(success=False, output_path=output_path, error="No input PDF paths provided")
             raise ValueError("No input PDF paths provided")
         
         # ADDITIONAL VALIDATION: Check for None or invalid paths
         validated_paths = []
         for path in input_paths:
             if not path or str(path) == 'None':
+                if return_result:
+                    return MergeResult(success=False, output_path=output_path, error=f"Invalid path found in input: {path}")
                 raise ValueError(f"Invalid path found in input: {path}")
             validated_paths.append(path)
     
@@ -72,10 +158,14 @@ class PDFMergeSplitMixin(PDFValidationMixin):
         input_paths = [os.path.abspath(str(p)) for p in input_paths]
         output_path = os.path.abspath(str(output_path))
         
+        # Report progress
+        if progress_callback:
+            progress_callback(0, len(input_paths), "Validating input files...")
+        
         # Advanced validation: Check all inputs exist and are valid PDFs
         valid_inputs = []
         invalid_inputs = []
-        for path in input_paths:
+        for idx, path in enumerate(input_paths):
             logger.info(f"[MERGE VALIDATE] Checking path: {path}")
             if not Path(path).exists():
                 logger.warning(f"[MERGE VALIDATE] Path does not exist: {path}")
@@ -88,16 +178,29 @@ class PDFMergeSplitMixin(PDFValidationMixin):
             except Exception as e:
                 logger.warning(f"[MERGE VALIDATE] Failed validation: {path} - {e}")
                 invalid_inputs.append(path)
+            
+            if progress_callback:
+                progress_callback(idx + 1, len(input_paths), f"Validated {idx + 1}/{len(input_paths)} files")
     
         if invalid_inputs:
-            raise ValueError(f"Invalid inputs skipped: {invalid_inputs}. Valid: {valid_inputs}")
+            error_msg = f"Invalid inputs skipped: {invalid_inputs}. Valid: {valid_inputs}"
+            if return_result:
+                return MergeResult(success=False, output_path=output_path, error=error_msg)
+            raise ValueError(error_msg)
     
         if not valid_inputs:
-            raise ValueError("No valid PDF inputs provided")
+            error_msg = "No valid PDF inputs provided"
+            if return_result:
+                return MergeResult(success=False, output_path=output_path, error=error_msg)
+            raise ValueError(error_msg)
     
         writer = pypdf.PdfWriter()
         merged_pages = 0
         bookmark_count = 0
+        metadata_preserved = False
+        
+        if progress_callback:
+            progress_callback(0, len(valid_inputs), "Merging PDFs...")
     
         # Robust merging with page range handling
         for idx, input_path in enumerate(valid_inputs):
@@ -105,6 +208,23 @@ class PDFMergeSplitMixin(PDFValidationMixin):
                 logger.info(f"[MERGE DEBUG] Reading PDF {idx}: {input_path} (type: {type(input_path).__name__})")
                 reader = pypdf.PdfReader(input_path)
                 num_pages = len(reader.pages)
+            
+                # Preserve metadata from first PDF
+                if idx == 0 and preserve_metadata:
+                    try:
+                        if reader.metadata:
+                            writer.add_metadata({
+                                '/Title': reader.metadata.get('/Title', ''),
+                                '/Author': reader.metadata.get('/Author', ''),
+                                '/Subject': reader.metadata.get('/Subject', ''),
+                                '/Creator': reader.metadata.get('/Creator', 'PDF-Tools'),
+                                '/Producer': 'PDF-Tools Merge',
+                                '/CreationDate': reader.metadata.get('/CreationDate', ''),
+                                '/ModDate': datetime.now(timezone.utc).strftime("D:%Y%m%d%H%M%S+00'00'")
+                            })
+                            metadata_preserved = True
+                    except Exception as me:
+                        warnings.append(f"Could not preserve metadata: {me}")
             
                 # Determine range: default all, or user-specified
                 if page_ranges and idx < len(page_ranges):
@@ -121,45 +241,132 @@ class PDFMergeSplitMixin(PDFValidationMixin):
                     merged_pages += 1
             
                 # Merge bookmarks if enabled (advanced: prefix with filename)
-                if merge_bookmarks and '/Outlines' in reader.trailer.get('/Root', {}):
+                if merge_bookmarks:
                     try:
-                        outlines = reader.get_outlines()
+                        outlines = reader.outline
                         if outlines:
                             prefix = Path(input_path).stem + " - "
-                            for outline in outlines:
-                                if isinstance(outline, dict) and '/Title' in outline:
-                                    outline['/Title'] = prefix + outline['/Title']
-                                writer.add_outline_item(outline['/Title'], writer._pages[-1], parent=None)  # Simplified; full tree merge needs recursion
-                            bookmark_count += len(outlines)
+                            bookmark_count += self._merge_bookmarks_recursive(writer, outlines, prefix, merged_pages - len(list(pages)))
                     except Exception as be:
-                        print(f"Warning: Failed to merge bookmarks from {input_path}: {be}")
+                        warnings.append(f"Failed to merge bookmarks from {input_path}: {be}")
+                
+                if progress_callback:
+                    progress_callback(idx + 1, len(valid_inputs), f"Merged {idx + 1}/{len(valid_inputs)} files ({merged_pages} pages)")
+                    
             except Exception as e:
-                raise PDFOperationError(f"Failed to process PDF file {input_path}: {str(e)}") from e
+                error_msg = f"Failed to process PDF file {input_path}: {str(e)}"
+                if return_result:
+                    return MergeResult(success=False, output_path=output_path, error=error_msg, warnings=warnings)
+                raise PDFOperationError(error_msg) from e
     
         # Write with safe method (convert string path to Path object)
         output_path_obj = Path(output_path) if isinstance(output_path, str) else output_path
         self._safe_writer_write(writer, output_path_obj)
+        
+        processing_time = int((time.time() - start_time) * 1000)
+    
+        if return_result:
+            return MergeResult(
+                success=True,
+                output_path=output_path,
+                total_pages=merged_pages,
+                files_merged=len(valid_inputs),
+                bookmarks_merged=bookmark_count,
+                metadata_preserved=metadata_preserved,
+                processing_time_ms=processing_time,
+                warnings=warnings
+            )
     
         details = f"Merged {len(valid_inputs)} PDFs ({merged_pages} total pages)"
         if bookmark_count:
             details += f", {bookmark_count} bookmarks"
+        if metadata_preserved:
+            details += ", metadata preserved"
     
         return f"Successfully {details} and saved to {output_path}"
     
-    @with_error_handling
-    def split_pdf(self, input_path: str, output_dir: str, page_ranges: Optional[List[Tuple[int, int]]] = None, **kwargs) -> str:
+    def _merge_bookmarks_recursive(
+        self, 
+        writer: pypdf.PdfWriter, 
+        outlines: List, 
+        prefix: str, 
+        page_offset: int,
+        parent=None
+    ) -> int:
         """
-        Split a PDF into multiple files based on page ranges, or into individual pages if no ranges specified.
+        Recursively merge bookmarks from source PDF into writer.
+        
+        Args:
+            writer: The PDF writer to add bookmarks to
+            outlines: List of outline items from source PDF
+            prefix: Prefix to add to bookmark titles
+            page_offset: Page offset in the merged document
+            parent: Parent bookmark (for nested bookmarks)
+            
+        Returns:
+            Number of bookmarks merged
+        """
+        count = 0
+        for outline in outlines:
+            if isinstance(outline, list):
+                # Nested bookmarks - recurse
+                count += self._merge_bookmarks_recursive(writer, outline, prefix, page_offset, parent)
+            elif hasattr(outline, 'title'):
+                try:
+                    title = prefix + outline.title
+                    # Try to add the outline item
+                    page_num = 0
+                    if hasattr(outline, 'page'):
+                        page_num = page_offset + (outline.page if isinstance(outline.page, int) else 0)
+                    
+                    new_parent = writer.add_outline_item(title, page_num, parent=parent)
+                    count += 1
+                except Exception as e:
+                    logger.debug(f"Could not add bookmark '{outline.title}': {e}")
+        return count
+    
+    @with_error_handling
+    def split_pdf(
+        self, 
+        input_path: str, 
+        output_dir: str, 
+        page_ranges: Optional[List[Tuple[int, int]]] = None,
+        split_mode: str = 'ranges',
+        naming_template: str = 'split_{index}_{start}-{end}',
+        max_pages_per_file: Optional[int] = None,
+        progress_callback: Optional[ProgressCallback] = None,
+        **kwargs
+    ) -> Union[str, SplitResult]:
+        """
+        Split a PDF into multiple files based on various modes.
         
         Args:
             input_path: Path to the PDF file to split
             output_dir: Directory where split PDFs should be saved
-            page_ranges: List of (start, end) tuples for splits (1-indexed), or None to split into individual pages
-            **kwargs: Additional parameters (ignored)
+            page_ranges: List of (start, end) tuples for splits (1-indexed), or None for auto
+            split_mode: Mode of splitting:
+                - 'ranges': Split by specified page ranges (default)
+                - 'individual': Split into individual pages
+                - 'chunks': Split into chunks of max_pages_per_file pages
+                - 'bookmarks': Split at bookmarks (if available)
+            naming_template: Template for output filenames. Variables:
+                - {index}: Sequential number (1, 2, 3...)
+                - {start}: Start page number
+                - {end}: End page number  
+                - {original}: Original filename without extension
+            max_pages_per_file: Maximum pages per file (for 'chunks' mode)
+            progress_callback: Optional callback function(current, total, message)
+            **kwargs: Additional parameters:
+                - return_result: bool - If True, return SplitResult object
             
         Returns:
-            Success message with details
+            Success message string, or SplitResult object if return_result=True
         """
+        import time
+        start_time = time.time()
+        
+        return_result = kwargs.get('return_result', False)
+        
         # Validate input
         self._validate_pdf(input_path)
         
@@ -167,19 +374,42 @@ class PDFMergeSplitMixin(PDFValidationMixin):
         
         reader = pypdf.PdfReader(input_path)
         num_pages = len(reader.pages)
+        original_name = Path(input_path).stem
         
-        # If no page ranges specified, split into individual pages
-        if page_ranges is None:
+        output_files = []
+        
+        if progress_callback:
+            progress_callback(0, num_pages, "Analyzing PDF structure...")
+        
+        # Determine page ranges based on split mode
+        if split_mode == 'individual':
+            page_ranges = [(i+1, i+1) for i in range(num_pages)]
+        elif split_mode == 'chunks' and max_pages_per_file:
+            page_ranges = []
+            for i in range(0, num_pages, max_pages_per_file):
+                start = i + 1
+                end = min(i + max_pages_per_file, num_pages)
+                page_ranges.append((start, end))
+        elif split_mode == 'bookmarks':
+            page_ranges = self._get_bookmark_split_points(reader, num_pages)
+        elif page_ranges is None:
+            # Default: split into individual pages
             page_ranges = [(i+1, i+1) for i in range(num_pages)]
         
         # Validate ranges: non-overlapping, cover valid pages
         covered_pages = set()
         for start, end in page_ranges:
             if not (1 <= start <= end <= num_pages):
-                raise ValueError(f"Invalid page range {start}-{end} (total pages: {num_pages})")
+                error_msg = f"Invalid page range {start}-{end} (total pages: {num_pages})"
+                if return_result:
+                    return SplitResult(success=False, output_dir=output_dir, error=error_msg)
+                raise ValueError(error_msg)
             for p in range(start, end + 1):
                 if p in covered_pages:
-                    raise ValueError(f"Overlapping page {p} in ranges")
+                    error_msg = f"Overlapping page {p} in ranges"
+                    if return_result:
+                        return SplitResult(success=False, output_dir=output_dir, error=error_msg)
+                    raise ValueError(error_msg)
                 covered_pages.add(p)
         
         split_count = 0
@@ -188,56 +418,237 @@ class PDFMergeSplitMixin(PDFValidationMixin):
             for page_num in range(start-1, end):
                 writer.add_page(reader.pages[page_num])
             
-            output_path = Path(output_dir) / f"split_{idx+1}_{start}-{end}.pdf"
+            # Generate output filename using template
+            output_filename = naming_template.format(
+                index=idx+1,
+                start=start,
+                end=end,
+                original=original_name
+            )
+            if not output_filename.endswith('.pdf'):
+                output_filename += '.pdf'
+            
+            output_path = Path(output_dir) / output_filename
             self._safe_writer_write(writer, output_path)
+            output_files.append(str(output_path))
             split_count += 1
+            
+            if progress_callback:
+                progress_callback(split_count, len(page_ranges), f"Created {split_count}/{len(page_ranges)} files")
+        
+        processing_time = int((time.time() - start_time) * 1000)
+        
+        if return_result:
+            return SplitResult(
+                success=True,
+                output_dir=output_dir,
+                files_created=split_count,
+                pages_processed=len(covered_pages),
+                output_files=output_files,
+                processing_time_ms=processing_time
+            )
         
         return f"Successfully split {input_path} into {split_count} files in {output_dir} (covered {len(covered_pages)} pages)"
+    
+    def _get_bookmark_split_points(self, reader: pypdf.PdfReader, num_pages: int) -> List[Tuple[int, int]]:
+        """
+        Get split points based on PDF bookmarks.
+        
+        Args:
+            reader: PyPDF reader instance
+            num_pages: Total number of pages
+            
+        Returns:
+            List of (start, end) tuples for each bookmark section
+        """
+        try:
+            outlines = reader.outline
+            if not outlines:
+                # No bookmarks, return single range
+                return [(1, num_pages)]
+            
+            # Extract page numbers from bookmarks
+            bookmark_pages = []
+            self._extract_bookmark_pages(reader, outlines, bookmark_pages)
+            
+            if not bookmark_pages:
+                return [(1, num_pages)]
+            
+            # Sort and deduplicate
+            bookmark_pages = sorted(set(bookmark_pages))
+            
+            # Create ranges
+            ranges = []
+            for i, page in enumerate(bookmark_pages):
+                start = page
+                end = bookmark_pages[i + 1] - 1 if i + 1 < len(bookmark_pages) else num_pages
+                if start <= end:
+                    ranges.append((start, end))
+            
+            return ranges if ranges else [(1, num_pages)]
+            
+        except Exception as e:
+            logger.warning(f"Could not extract bookmarks for splitting: {e}")
+            return [(1, num_pages)]
+    
+    def _extract_bookmark_pages(self, reader: pypdf.PdfReader, outlines: List, pages: List[int]):
+        """Recursively extract page numbers from bookmarks."""
+        for outline in outlines:
+            if isinstance(outline, list):
+                self._extract_bookmark_pages(reader, outline, pages)
+            elif hasattr(outline, 'page'):
+                try:
+                    page_num = reader.get_destination_page_number(outline) + 1  # 1-indexed
+                    pages.append(page_num)
+                except Exception:
+                    pass
+
+
+@dataclass
+class ExtractResult:
+    """Structured result for PDF page extraction operation."""
+    success: bool
+    output_path: str
+    pages_extracted: int = 0
+    source_total_pages: int = 0
+    extracted_pages_list: List[int] = field(default_factory=list)
+    file_size_bytes: int = 0
+    processing_time_ms: int = 0
+    error: Optional[str] = None
+    
+    def to_dict(self) -> Dict:
+        return {
+            'success': self.success,
+            'output_path': self.output_path,
+            'pages_extracted': self.pages_extracted,
+            'source_total_pages': self.source_total_pages,
+            'extracted_pages_list': self.extracted_pages_list,
+            'file_size_bytes': self.file_size_bytes,
+            'processing_time_ms': self.processing_time_ms,
+            'error': self.error
+        }
 
 
 class PDFExtractMixin(PDFValidationMixin):
     """Mixin class for PDF extraction functionality (extended with image extraction)."""
     
     @with_error_handling
-    def extract_pages(self, input_path: str, output_path: str, page_numbers: Union[List[int], Tuple[int, int]], **kwargs) -> str:
+    def extract_pages(
+        self, 
+        input_path: str, 
+        output_path: str, 
+        page_numbers: Union[List[int], Tuple[int, int]],
+        preserve_metadata: bool = True,
+        preserve_bookmarks: bool = True,
+        progress_callback: Optional[ProgressCallback] = None,
+        **kwargs
+    ) -> Union[str, ExtractResult]:
         """
-        Extract specific pages or a range from a PDF.
+        Extract specific pages or a range from a PDF with enhanced options.
         
         Args:
             input_path: Path to the PDF file
             output_path: Path where the extracted PDF should be saved
             page_numbers: List of page numbers (1-indexed) or (start, end) tuple
-            **kwargs: Additional parameters (ignored)
+            preserve_metadata: Whether to preserve PDF metadata in extracted file
+            preserve_bookmarks: Whether to preserve bookmarks for extracted pages
+            progress_callback: Optional callback function(current, total, message)
+            **kwargs: Additional parameters:
+                - return_result: bool - If True, return ExtractResult object
             
         Returns:
-            Success message
+            Success message, or ExtractResult object if return_result=True
         """
+        import time
+        start_time = time.time()
+        
+        return_result = kwargs.get('return_result', False)
+        
         # Validate input
         self._validate_pdf(input_path)
         
         reader = pypdf.PdfReader(input_path)
         num_pages = len(reader.pages)
         
-        # Normalize input to list of pages
+        if progress_callback:
+            progress_callback(0, num_pages, "Analyzing PDF structure...")
+        
+        # Normalize input to list of pages (0-indexed internally)
         if isinstance(page_numbers, tuple):
             start, end = page_numbers
             if not (1 <= start <= end <= num_pages):
-                raise ValueError(f"Invalid range {start}-{end} (total pages: {num_pages})")
+                error_msg = f"Invalid range {start}-{end} (total pages: {num_pages})"
+                if return_result:
+                    return ExtractResult(success=False, output_path=output_path, error=error_msg)
+                raise ValueError(error_msg)
             pages_to_extract = list(range(start-1, end))
+            extracted_pages_list = list(range(start, end + 1))  # 1-indexed for result
         else:
             pages_to_extract = [p - 1 for p in page_numbers]
+            extracted_pages_list = list(page_numbers)
             invalid = [p + 1 for p in pages_to_extract if not (0 <= p < num_pages)]
             if invalid:
-                raise ValueError(f"Invalid pages: {invalid} (total pages: {num_pages})")
+                error_msg = f"Invalid pages: {invalid} (total pages: {num_pages})"
+                if return_result:
+                    return ExtractResult(success=False, output_path=output_path, error=error_msg)
+                raise ValueError(error_msg)
         
         writer = pypdf.PdfWriter()
-        for page_idx in pages_to_extract:
-            writer.add_page(reader.pages[page_idx])
         
-        self._safe_writer_write(writer, Path(output_path))
+        # Extract pages with progress tracking
+        for idx, page_idx in enumerate(pages_to_extract):
+            writer.add_page(reader.pages[page_idx])
+            if progress_callback:
+                progress_callback(idx + 1, len(pages_to_extract), f"Extracting page {page_idx + 1}")
+        
+        # Preserve metadata if requested
+        if preserve_metadata and reader.metadata:
+            try:
+                metadata = {}
+                if reader.metadata.title:
+                    metadata['/Title'] = f"Extract from {reader.metadata.title}"
+                if reader.metadata.author:
+                    metadata['/Author'] = reader.metadata.author
+                if reader.metadata.subject:
+                    metadata['/Subject'] = reader.metadata.subject
+                metadata['/Producer'] = 'PDF-Tools Enhanced Extractor'
+                metadata['/ModDate'] = datetime.now(timezone.utc).strftime("D:%Y%m%d%H%M%S+00'00'")
+                writer.add_metadata(metadata)
+            except Exception as e:
+                logger.warning(f"Could not preserve metadata: {e}")
+        
+        # Handle output path collision
+        output_path_obj = Path(output_path)
+        if output_path_obj.exists():
+            base = output_path_obj.stem
+            suffix = output_path_obj.suffix
+            counter = 1
+            while output_path_obj.exists():
+                output_path_obj = output_path_obj.parent / f"{base}_{counter}{suffix}"
+                counter += 1
+            logger.info(f"Output path collision, using: {output_path_obj}")
+        
+        self._safe_writer_write(writer, output_path_obj)
+        
+        # Calculate file size
+        file_size = output_path_obj.stat().st_size if output_path_obj.exists() else 0
+        
+        processing_time = int((time.time() - start_time) * 1000)
         
         extracted_count = len(pages_to_extract)
-        return f"Successfully extracted {extracted_count} pages from {input_path} and saved to {output_path}"
+        
+        if return_result:
+            return ExtractResult(
+                success=True,
+                output_path=str(output_path_obj),
+                pages_extracted=extracted_count,
+                source_total_pages=num_pages,
+                extracted_pages_list=extracted_pages_list,
+                file_size_bytes=file_size,
+                processing_time_ms=processing_time
+            )
+        
+        return f"Successfully extracted {extracted_count} pages from {input_path} and saved to {output_path_obj}"
     
     @with_error_handling
     def extract_text(self, input_path: str, output_path: Optional[str] = None, output_format: str = 'txt', per_page: bool = False, **kwargs) -> Union[str, Dict[str, str]]:

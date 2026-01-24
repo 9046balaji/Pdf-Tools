@@ -1,234 +1,9 @@
-import os
-import tempfile
-import subprocess
-from pathlib import Path
-from typing import Optional
-from .pdf_base import with_error_handling
-from .pdf_validation import PDFValidationMixin
+"""
+PDF Conversion Module - High-Performance API-Driven Conversions
 
-class PDFConvertMixin(PDFValidationMixin):
-    """Mixin class for PDF conversion functionality."""
-    
-    @with_error_handling
-    def ipynb_to_pdf(self, input_file: str, output_file: Optional[str] = None, cleanup: bool = True, **kwargs) -> str:
-        """
-        Convert Jupyter notebook to PDF.
-        
-        Args:
-            input_file: Path to the input .ipynb file
-            output_file: Path to the output .pdf file (optional)
-            cleanup: Whether to remove temporary files
-            **kwargs: Additional parameters (ignored)
-            
-        Returns:
-            Success message
-        """
-        # Validate input file
-        self._validate_file(input_file)
-        
-        # Check that input file has .ipynb extension
-        if not input_file.endswith('.ipynb'):
-            raise ValueError("Input file must have .ipynb extension")
-        
-        # Determine output file path
-        if output_file is None:
-            output_file = input_file.replace('.ipynb', '.pdf')
-        
-        # Try to convert using nbconvert
-        try:
-            # Use subprocess to call nbconvert
-            cmd = [
-                'jupyter', 'nbconvert',
-                '--to', 'pdf',
-                '--output', output_file,
-                input_file
-            ]
-            
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
-            
-            if result.returncode == 0:
-                return f"Successfully converted {input_file} to {output_file}"
-            else:
-                raise RuntimeError(f"nbconvert failed: {result.stderr}")
-                
-        except FileNotFoundError:
-            # nbconvert not found, try alternative approach
-            raise RuntimeError("jupyter nbconvert not found. Please install it with 'pip install nbconvert'")
-        except subprocess.TimeoutExpired:
-            raise RuntimeError("nbconvert timed out")
-    
-    @with_error_handling
-    def ipynb_to_docx(self, input_file: str, output_file: Optional[str] = None, cleanup: bool = True, **kwargs) -> str:
-        """
-        Convert Jupyter notebook to Word document.
-        
-        Args:
-            input_file: Path to the input .ipynb file
-            output_file: Path to the output .docx file (optional)
-            cleanup: Whether to remove temporary files
-            **kwargs: Additional parameters (ignored)
-            
-        Returns:
-            Success message
-        """
-        # Validate input file
-        self._validate_file(input_file)
-        
-        # Check that input file has .ipynb extension
-        if not input_file.endswith('.ipynb'):
-            raise ValueError("Input file must have .ipynb extension")
-        
-        # Determine output file path
-        if output_file is None:
-            output_file = input_file.replace('.ipynb', '.docx')
-        
-        # Try to convert using nbconvert
-        try:
-            # Use subprocess to call nbconvert
-            cmd = [
-                'jupyter', 'nbconvert',
-                '--to', 'html',
-                '--output', output_file.replace('.docx', '.html'),
-                input_file
-            ]
-            
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
-            
-            if result.returncode == 0:
-                # Convert HTML to DOCX using pandoc
-                html_file = output_file.replace('.docx', '.html')
-                cmd = [
-                    'pandoc',
-                    html_file,
-                    '-o', output_file
-                ]
-                
-                result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
-                
-                if cleanup and os.path.exists(html_file):
-                    os.remove(html_file)
-                
-                if result.returncode == 0:
-                    return f"Successfully converted {input_file} to {output_file}"
-                else:
-                    raise RuntimeError(f"pandoc failed: {result.stderr}")
-            else:
-                raise RuntimeError(f"nbconvert failed: {result.stderr}")
-                
-        except FileNotFoundError:
-            # nbconvert or pandoc not found
-            raise RuntimeError("jupyter nbconvert or pandoc not found. Please install them with 'pip install nbconvert pandoc'")
-        except subprocess.TimeoutExpired:
-            raise RuntimeError("Conversion timed out")
-    
-    @with_error_handling
-    def py_to_ipynb(self, input_file: str, output_file: Optional[str] = None, **kwargs) -> str:
-        """
-        Convert Python script to Jupyter notebook.
-        
-        Args:
-            input_file: Path to the input .py file
-            output_file: Path to the output .ipynb file (optional)
-            **kwargs: Additional parameters (ignored)
-            
-        Returns:
-            Success message
-        """
-        # Validate input file
-        self._validate_file(input_file)
-        
-        # Check that input file has .py extension
-        if not input_file.endswith('.py'):
-            raise ValueError("Input file must have .py extension")
-        
-        # Determine output file path
-        if output_file is None:
-            output_file = input_file.replace('.py', '.ipynb')
-        
-        # Create a simple conversion by wrapping Python code in notebook format
-        with open(input_file, 'r', encoding='utf-8') as f:
-            py_code = f.read()
-        
-        # Create notebook structure
-        notebook = {
-            "cells": [
-                {
-                    "cell_type": "code",
-                    "execution_count": None,
-                    "metadata": {},
-                    "outputs": [],
-                    "source": py_code.splitlines(keepends=True)
-                }
-            ],
-            "metadata": {
-                "kernelspec": {
-                    "display_name": "Python 3",
-                    "language": "python",
-                    "name": "python3"
-                },
-                "language_info": {
-                    "name": "python",
-                    "version": "3.8.0"
-                }
-            },
-            "nbformat": 4,
-            "nbformat_minor": 4
-        }
-        
-        # Write notebook to file
-        import json
-        with open(output_file, 'w', encoding='utf-8') as f:
-            json.dump(notebook, f, indent=2)
-        
-        return f"Successfully converted {input_file} to {output_file}"
-    
-    @with_error_handling
-    def ipynb_to_py(self, input_file: str, output_file: Optional[str] = None, **kwargs) -> str:
-        """
-        Convert Jupyter notebook to Python script.
-        
-        Args:
-            input_file: Path to the input .ipynb file
-            output_file: Path to the output .py file (optional)
-            **kwargs: Additional parameters (ignored)
-            
-        Returns:
-            Success message
-        """
-        # Validate input file
-        self._validate_file(input_file)
-        
-        # Check that input file has .ipynb extension
-        if not input_file.endswith('.ipynb'):
-            raise ValueError("Input file must have .ipynb extension")
-        
-        # Determine output file path
-        if output_file is None:
-            output_file = input_file.replace('.ipynb', '.py')
-        
-        # Try to convert using nbconvert
-        try:
-            # Use subprocess to call nbconvert
-            cmd = [
-                'jupyter', 'nbconvert',
-                '--to', 'python',
-                '--output', output_file,
-                input_file
-            ]
-            
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
-            
-            if result.returncode == 0:
-                return f"Successfully converted {input_file} to {output_file}"
-            else:
-                raise RuntimeError(f"nbconvert failed: {result.stderr}")
-                
-        except FileNotFoundError:
-            # nbconvert not found
-            raise RuntimeError("jupyter nbconvert not found. Please install it with 'pip install nbconvert'")
-        except subprocess.TimeoutExpired:
-            raise RuntimeError("nbconvert timed out")
-
+This module provides conversion functionality using official Python APIs
+(nbconvert, nbformat, pypandoc) instead of brittle subprocess calls.
+"""
 
 import os
 import re
@@ -236,79 +11,52 @@ import shutil
 import asyncio
 import tempfile
 from pathlib import Path
-from typing import Optional, Union, TypeAlias
+from typing import Optional, Union, List
 
-# --- Define type aliases for clarity ---
-StrOrPath: TypeAlias = Union[str, Path]
+from .pdf_base import with_error_handling
+from .pdf_validation import PDFValidationMixin
 
-# --- Import best-in-class libraries ---
-# These are the official APIs, replacing subprocess calls
+# Type alias for path-like inputs
+StrOrPath = Union[str, Path]
+
+# --- Import best-in-class libraries with graceful fallbacks ---
 try:
     import nbformat
     from nbformat.v4 import new_notebook, new_code_cell, new_markdown_cell
 except ImportError:
-    nbformat = None  # Handle missing dependency
+    nbformat = None
+    new_notebook = new_code_cell = new_markdown_cell = None
 
 try:
     from nbconvert.exporters import PDFExporter, PythonExporter, HTMLExporter
 except ImportError:
-    PDFExporter, PythonExporter, HTMLExporter = None, None, None  # Handle missing
+    PDFExporter = PythonExporter = HTMLExporter = None
 
 try:
     import pypandoc
 except ImportError:
-    pypandoc = None  # Handle missing
+    pypandoc = None
 
 try:
     import jupytext
 except ImportError:
-    jupytext = None  # Handle missing
+    jupytext = None
+
 
 # --- Custom Exceptions for granular error handling ---
 class ConversionError(RuntimeError):
     """Raised when a file conversion fails."""
     pass
 
+
 class DependencyError(ImportError):
     """Raised when a required dependency is missing."""
     pass
 
+
 class InvalidFileTypeError(ValueError):
     """Raised for incorrect file extensions."""
     pass
-
-# --- Assumed base classes (from original code) ---
-# This code must be present in your project for the mixin to work.
-class PDFValidationMixin:
-    def _validate_file(self, file_path: str):
-        # Placeholder for the validation logic you already have.
-        print(f"Validating file: {file_path}")
-        if not Path(file_path).exists():
-            raise FileNotFoundError(f"Input file not found: {file_path}")
-
-def with_error_handling(func):
-    # Placeholder for the decorator you already have.
-    # It should be updated to catch ConversionError, DependencyError, etc.
-    def wrapper(*args, **kwargs):
-        try:
-            return func(*args, **kwargs)
-        except (ConversionError, DependencyError, InvalidFileTypeError, FileNotFoundError) as e:
-            # Your existing logic for logging or re-raising
-            print(f"Error in {func.__name__}: {e}")
-            raise  # Re-raise the specific, typed exception
-    
-    # Handle async functions
-    if asyncio.iscoroutinefunction(func):
-        async def async_wrapper(*args, **kwargs):
-            try:
-                return await func(*args, **kwargs)
-            except (ConversionError, DependencyError, InvalidFileTypeError, FileNotFoundError) as e:
-                print(f"Error in {func.__name__}: {e}")
-                raise
-        return async_wrapper
-    
-    return wrapper
-# --- End of assumed base classes ---
 
 
 class PDFConvertMixin(PDFValidationMixin):
@@ -332,7 +80,7 @@ class PDFConvertMixin(PDFValidationMixin):
         output_file: Optional[StrOrPath],
         expected_input_ext: str,
         default_output_ext: str
-    ) -> tuple[Path, Path]:
+    ) -> tuple:
         """
         Validates input and generates a concrete output path.
         
@@ -392,9 +140,14 @@ class PDFConvertMixin(PDFValidationMixin):
     # --- Public Conversion Methods ---
 
     @with_error_handling
-    def ipynb_to_pdf(self, input_file: StrOrPath, output_file: Optional[StrOrPath] = None) -> Path:
+    def ipynb_to_pdf(self, input_file: StrOrPath, output_file: Optional[StrOrPath] = None, **kwargs) -> Path:
         """
         Convert Jupyter notebook to PDF using the nbconvert Python API.
+
+        Args:
+            input_file: Path to the input .ipynb file
+            output_file: Path to the output .pdf file (optional)
+            **kwargs: Additional parameters (for backward compatibility)
 
         Returns:
             Path to the generated .pdf file.
@@ -413,9 +166,14 @@ class PDFConvertMixin(PDFValidationMixin):
         return output_path
 
     @with_error_handling
-    def ipynb_to_py(self, input_file: StrOrPath, output_file: Optional[StrOrPath] = None) -> Path:
+    def ipynb_to_py(self, input_file: StrOrPath, output_file: Optional[StrOrPath] = None, **kwargs) -> Path:
         """
         Convert Jupyter notebook to Python script using the nbconvert Python API.
+
+        Args:
+            input_file: Path to the input .ipynb file
+            output_file: Path to the output .py file (optional)
+            **kwargs: Additional parameters (for backward compatibility)
 
         Returns:
             Path to the generated .py file.
@@ -432,14 +190,18 @@ class PDFConvertMixin(PDFValidationMixin):
         self, 
         input_file: StrOrPath, 
         output_file: Optional[StrOrPath] = None, 
-        cleanup: bool = True
+        cleanup: bool = True,
+        **kwargs
     ) -> Path:
         """
         Convert Jupyter notebook to DOCX via an intermediate HTML step.
         This uses nbconvert (for best HTML output) and pypandoc.
 
         Args:
+            input_file: Path to the input .ipynb file
+            output_file: Path to the output .docx file (optional)
             cleanup: If True (default), the intermediate .html file is deleted.
+            **kwargs: Additional parameters (for backward compatibility)
 
         Returns:
             Path to the generated .docx file.
@@ -449,104 +211,68 @@ class PDFConvertMixin(PDFValidationMixin):
                 "pypandoc is not installed. "
                 "Please run 'pip install pypandoc'"
             )
-
+            
         input_path, output_path = self._prepare_io_paths(
             input_file, output_file, ".ipynb", ".docx"
         )
         
-        # Use a context manager for reliable cleanup of the temp file
-        with tempfile.NamedTemporaryFile(suffix=".html", delete=cleanup) as tmp_html:
-            html_path = Path(tmp_html.name)
-            
-            # 1. Convert IPYNB -> HTML (using nbconvert for rich output)
-            self._run_nbconvert_export(HTMLExporter, input_path, html_path, "w")
-
-            # 2. Convert HTML -> DOCX (using pandoc)
-            try:
-                # pypandoc will find the binary.
-                # ensure_pandoc_installed() can be used to auto-download.
-                pypandoc.convert_file(
-                    str(html_path),
-                    'docx',
-                    format='html',
-                    outputfile=str(output_path),
-                    extra_args=['--standalone']
-                )
-            except OSError:
-                raise DependencyError(
-                    "pandoc binary not found and pypandoc auto-install failed. "
-                    "Please install pandoc manually."
-                )
-            except Exception as e:
-                raise ConversionError(f"pandoc (HTML->DOCX) failed: {e}") from e
-
+        # Step 1: Export to HTML via nbconvert API
+        html_path = output_path.with_suffix(".html")
+        self._run_nbconvert_export(HTMLExporter, input_path, html_path, "w")
+        
+        # Step 2: Convert HTML to DOCX via pypandoc API
+        try:
+            pypandoc.convert_file(
+                str(html_path), 
+                'docx', 
+                outputfile=str(output_path)
+            )
+        except Exception as e:
+            raise ConversionError(f"pypandoc HTML->DOCX failed: {e}") from e
+        finally:
+            # Step 3: Cleanup
+            if cleanup and html_path.exists():
+                html_path.unlink()
+                
         return output_path
 
     @with_error_handling
-    def py_to_ipynb(self, input_file: StrOrPath, output_file: Optional[StrOrPath] = None) -> Path:
+    def py_to_ipynb(self, input_file: StrOrPath, output_file: Optional[StrOrPath] = None, **kwargs) -> Path:
         """
-        Convert Python script to Jupyter notebook.
-        
-        Uses jupytext (best-in-class) if available, falling back to a
-        robust manual parser that recognizes '# %%' and '# %% [markdown]' cells.
+        Convert a Python script to a Jupyter Notebook.
+        Uses jupytext if available (preserves cell structure markers),
+        otherwise falls back to a simple single-cell conversion.
+
+        Args:
+            input_file: Path to the input .py file
+            output_file: Path to the output .ipynb file (optional)
+            **kwargs: Additional parameters (for backward compatibility)
 
         Returns:
             Path to the generated .ipynb file.
         """
-        input_path, output_path = self._prepare_io_paths(
-            input_file, output_file, ".py", ".ipynb"
-        )
-        
-        # --- Strategy 1: Best-in-Class (jupytext) ---
-        if jupytext:
-            try:
-                nb = jupytext.read(str(input_path))
-                jupytext.write(nb, str(output_path))
-                return output_path
-            except Exception as e:
-                # Log warning and fall back to manual parser
-                print(f"Warning: jupytext conversion failed ({e}), "
-                      "falling back to simple parser.")
-
-        # --- Strategy 2: Robust Fallback (nbformat) ---
         if nbformat is None:
             raise DependencyError(
                 "nbformat is not installed. "
                 "Please run 'pip install nbformat'"
             )
-            
-        with open(input_path, 'r', encoding='utf-8') as f:
-            py_code = f.read()
 
-        # Regex to split on lines that start with '# %%' or '# %% [markdown]'
-        # This is the standard VS Code/Spyder/Jupyter cell marker
-        cell_splits = re.split(r'^\s*#\s*%%\s*(\[markdown\])?\s*$', py_code, flags=re.MULTILINE)
-        
-        cells = []
-        # The first split is code before the first marker
-        if cell_splits[0].strip():
-            cells.append(new_code_cell(cell_splits[0]))
+        input_path, output_path = self._prepare_io_paths(
+            input_file, output_file, ".py", ".ipynb"
+        )
 
-        # re.split captures the group, so we get [code, marker, code, marker, ...]
-        it = iter(cell_splits[1:])
-        for marker, source in zip(it, it):
-            source = source.lstrip('\n') # Remove leading newline
-            if marker == '[markdown]':
-                # For markdown, strip the comment '#' from each line
-                markdown_source = '\n'.join(
-                    line.lstrip('#').lstrip(' ') for line in source.splitlines()
-                )
-                cells.append(new_markdown_cell(markdown_source))
-            else:
-                cells.append(new_code_cell(source))
+        # Strategy 1: Use jupytext for intelligent parsing
+        if jupytext is not None:
+            try:
+                notebook = jupytext.read(input_path)
+                nbformat.write(notebook, str(output_path))
+                return output_path
+            except Exception:
+                pass  # Fall through to fallback strategy
 
-        # If no markers were found, 'cells' is empty and cell_splits just has
-        # the original code. Fall back to the original single-cell logic.
-        if not cells and not any(it):
-            cells.append(new_code_cell(py_code))
-
-        # Create the notebook structure
-        notebook = new_notebook(cells=cells, metadata=self._get_default_notebook_metadata())
+        # Strategy 2: Fallback - parse basic cell markers
+        py_code = input_path.read_text(encoding='utf-8')
+        notebook = self._parse_py_to_notebook(py_code)
         
         try:
             nbformat.write(notebook, str(output_path))
@@ -554,6 +280,48 @@ class PDFConvertMixin(PDFValidationMixin):
             raise ConversionError(f"nbformat failed to write notebook: {e}") from e
             
         return output_path
+    
+    def _parse_py_to_notebook(self, py_code: str):
+        """
+        Parse Python code into notebook cells using cell markers.
+        Supports # %% for code cells and # %% [markdown] for markdown cells.
+        """
+        if nbformat is None or new_notebook is None:
+            raise DependencyError("nbformat is not installed.")
+        
+        notebook = new_notebook(metadata=self._get_default_notebook_metadata())
+        
+        # Split by cell markers: # %% or # %% [markdown]
+        cell_splits = re.split(r'^\s*#\s*%%\s*(\[markdown\])?\s*$', py_code, flags=re.MULTILINE)
+        
+        # Handle case with no markers - single code cell
+        if len(cell_splits) == 1:
+            notebook.cells.append(new_code_cell(source=py_code.strip()))
+            return notebook
+        
+        # Process split content
+        i = 0
+        while i < len(cell_splits):
+            content = cell_splits[i].strip() if cell_splits[i] else ""
+            
+            # Check if next marker indicates markdown
+            is_markdown = (i + 1 < len(cell_splits) and cell_splits[i + 1] == '[markdown]')
+            
+            if content:
+                if is_markdown:
+                    # Remove leading # from each line for markdown
+                    lines = content.split('\n')
+                    md_content = '\n'.join(
+                        line[2:] if line.startswith('# ') else line[1:] if line.startswith('#') else line
+                        for line in lines
+                    )
+                    notebook.cells.append(new_markdown_cell(source=md_content))
+                else:
+                    notebook.cells.append(new_code_cell(source=content))
+            
+            i += 2 if is_markdown else 1
+        
+        return notebook
     
     def _get_default_notebook_metadata(self) -> dict:
         """Returns a default metadata dict for new notebooks."""
@@ -573,7 +341,7 @@ class PDFConvertMixin(PDFValidationMixin):
             }
         }
         
-    # --- Async Method Demonstration ---
+    # --- Async Methods ---
     
     @with_error_handling
     async def async_ipynb_to_pdf(self, input_file: StrOrPath, output_file: Optional[StrOrPath] = None) -> Path:
@@ -583,16 +351,33 @@ class PDFConvertMixin(PDFValidationMixin):
         This wraps the synchronous, CPU/IO-bound conversion logic in
         a separate thread to avoid blocking an asyncio event loop.
         """
-        # asyncio.to_thread (Python 3.9+) is the correct way to
-        # run blocking sync code in an async context.
-        try:
-            output_path = await asyncio.to_thread(
-                self.ipynb_to_pdf,  # Pass the bound sync method
-                input_file,
-                output_file
-            )
-            return output_path
-        except Exception as e:
-            # The exception from the thread will be re-raised here.
-            # We let the @with_error_handling decorator manage it.
-            raise
+        output_path = await asyncio.to_thread(
+            self.ipynb_to_pdf,
+            input_file,
+            output_file
+        )
+        return output_path
+    
+    @with_error_handling
+    async def async_ipynb_to_docx(self, input_file: StrOrPath, output_file: Optional[StrOrPath] = None) -> Path:
+        """
+        Asynchronously convert Jupyter notebook to DOCX.
+        """
+        output_path = await asyncio.to_thread(
+            self.ipynb_to_docx,
+            input_file,
+            output_file
+        )
+        return output_path
+    
+    @with_error_handling
+    async def async_py_to_ipynb(self, input_file: StrOrPath, output_file: Optional[StrOrPath] = None) -> Path:
+        """
+        Asynchronously convert Python script to Jupyter notebook.
+        """
+        output_path = await asyncio.to_thread(
+            self.py_to_ipynb,
+            input_file,
+            output_file
+        )
+        return output_path
