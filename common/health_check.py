@@ -8,7 +8,7 @@ import os
 import sys
 import subprocess
 from typing import Dict, List, Tuple, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 import socket
 
 logger = logging.getLogger(__name__)
@@ -23,7 +23,7 @@ class HealthCheckResult:
         self.status = status
         self.message = message
         self.duration_ms = duration_ms
-        self.timestamp = datetime.utcnow()
+        self.timestamp = datetime.now(timezone.utc)
     
     def __repr__(self):
         status_str = "✓ PASS" if self.status else "✗ FAIL"
@@ -87,6 +87,11 @@ class ApplicationHealthCheck:
         # Run optional checks (silently - only log failures)
         if not skip_optional:
             for check_name in self.optional_checks:
+                # Skip Redis check - it's not critical and can block the app startup
+                if check_name == 'redis':
+                    logger.debug("Skipping Redis check during startup")
+                    continue
+                
                 start = time.time()
                 try:
                     method = getattr(self, f'check_{check_name}', None)
@@ -95,16 +100,14 @@ class ApplicationHealthCheck:
                         duration = (time.time() - start) * 1000
                         result = HealthCheckResult(check_name, status, message, duration)
                         self.results.append(result)
-                        # Only log failures for critical optional checks (not Redis - it's truly optional)
-                        if not status and check_name != 'redis':
+                        # Only log failures for critical optional checks
+                        if not status:
                             logger.warning(f"⚠️ {check_name}: {message}")
                 except Exception as e:
                     duration = (time.time() - start) * 1000
                     result = HealthCheckResult(check_name, False, f"Exception: {str(e)}", duration)
                     self.results.append(result)
-                    # Don't log Redis errors - it's optional
-                    if check_name != 'redis':
-                        logger.warning(f"⚠️ {check_name} error: {e}")
+                    logger.warning(f"⚠️ {check_name} error: {e}")
         
         # No summary logging
         passed = sum(1 for r in self.results if r.status)
@@ -145,7 +148,7 @@ class ApplicationHealthCheck:
         return True, "All required environment variables present"
     
     def check_redis(self) -> Tuple[bool, str]:
-        """Check Redis/Celery connection"""
+        """Check Redis/Celery connection (optional)"""
         try:
             from config import Config
             import redis
@@ -153,13 +156,14 @@ class ApplicationHealthCheck:
             # Parse Redis URL
             redis_url = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
             
-            # Try to connect
-            r = redis.from_url(redis_url)
+            # Try to connect with a short timeout
+            r = redis.from_url(redis_url, socket_connect_timeout=2, socket_timeout=2)
             r.ping()
             
             return True, "Redis connection successful"
         except Exception as e:
-            return False, f"Redis connection failed: {str(e)}"
+            # Redis is optional, so just return failure
+            return False, f"Redis unavailable: {str(e)[:50]}"
     
     def check_external_tools(self) -> Tuple[bool, str]:
         """Check availability of external tools"""
@@ -216,7 +220,7 @@ class ApplicationHealthCheck:
         """Format health check results for return value"""
         return {
             'status': all(r.status for r in self.results if r.name in self.critical_checks),
-            'timestamp': datetime.utcnow().isoformat(),
+            'timestamp': datetime.now(timezone.utc).isoformat(),
             'checks': {
                 r.name: {
                     'status': r.status,

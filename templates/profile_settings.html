@@ -5,11 +5,13 @@
 {% block content %}
 <div class="container">
     <div class="settings">
+        <!-- Header Section -->
         <div class="settings__header">
             <h1 class="settings__title">Settings</h1>
             <p class="settings__subtitle">Manage your account preferences and settings</p>
         </div>
         
+        <!-- Layout: Sidebar Navigation + Content -->
         <div class="settings__layout">
             <!-- Settings Navigation Sidebar -->
             <div class="settings__sidebar">
@@ -48,7 +50,7 @@
                     </ul>
                 </nav>
             </div>
-            
+
             <!-- Settings Content -->
             <div class="settings__content">
                 <!-- Account Settings Tab -->
@@ -57,28 +59,23 @@
                         <h2 class="settings__tab-title">Account Settings</h2>
                         <p class="settings__tab-subtitle">Manage your account information</p>
                     </div>
-                    
                     <div class="settings__card">
                         <div class="card__header">
                             <h3 class="card__title">Profile Information</h3>
                         </div>
-                        
                         <div class="card__content">
                             <div class="form__group">
                                 <label class="form__label">Username</label>
                                 <p class="form__value">{{ user.username }}</p>
                             </div>
-                            
                             <div class="form__group">
                                 <label class="form__label">Email</label>
                                 <p class="form__value">{{ user.email }}</p>
                             </div>
-                            
                             <div class="form__group">
                                 <label class="form__label">Member Since</label>
                                 <p class="form__value">{{ user.created_at.strftime('%B %d, %Y') }}</p>
                             </div>
-                            
                             <button class="btn btn--primary" onclick="window.location.href='/profile'">
                                 <i class="ri-edit-line"></i>
                                 Edit Profile
@@ -93,28 +90,24 @@
                         <h2 class="settings__tab-title">Security Settings</h2>
                         <p class="settings__tab-subtitle">Manage your account security</p>
                     </div>
-                    
                     <div class="settings__card">
                         <div class="card__header">
                             <h3 class="card__title">Change Password</h3>
                         </div>
-                        
                         <div class="card__content">
-                            <button class="btn btn--primary" onclick="openChangePasswordModal()">
+                            <button class="btn btn--primary" id="change-password-btn">
                                 <i class="ri-key-line"></i>
                                 Change Password
                             </button>
                         </div>
                     </div>
-                    
                     <div class="settings__card">
                         <div class="card__header">
                             <h3 class="card__title">Active Sessions</h3>
                         </div>
-                        
                         <div class="card__content">
                             <p>You have 1 active session.</p>
-                            <button class="btn btn--outline">
+                            <button class="btn btn--outline" disabled>
                                 <i class="ri-logout-box-line"></i>
                                 Log Out All Other Sessions
                             </button>
@@ -128,22 +121,19 @@
                         <h2 class="settings__tab-title">Privacy Settings</h2>
                         <p class="settings__tab-subtitle">Control your privacy preferences</p>
                     </div>
-                    
                     <div class="settings__card">
                         <div class="card__header">
                             <h3 class="card__title">Profile Visibility</h3>
                         </div>
-                        
                         <div class="card__content">
                             <div class="form__group">
                                 <label class="form__label">Who can see your profile?</label>
-                                <select class="form__input">
-                                    <option>Everyone</option>
-                                    <option>Registered Users Only</option>
-                                    <option>Only Me</option>
+                                <select class="form__input" id="profile-visibility">
+                                    <option value="everyone">Everyone</option>
+                                    <option value="registered">Registered Users Only</option>
+                                    <option value="private">Only Me</option>
                                 </select>
                             </div>
-                            
                             <div class="form__group">
                                 <label class="toggle">
                                     <input type="checkbox" class="toggle__input" id="show-email-on-profile">
@@ -161,12 +151,10 @@
                         <h2 class="settings__tab-title">Notification Settings</h2>
                         <p class="settings__tab-subtitle">Manage your notification preferences</p>
                     </div>
-                    
                     <div class="settings__card">
                         <div class="card__header">
                             <h3 class="card__title">Email Notifications</h3>
                         </div>
-                        
                         <div class="card__content">
                             <div class="form__group">
                                 <label class="toggle">
@@ -175,7 +163,6 @@
                                     <span class="toggle__label">Send me email notifications</span>
                                 </label>
                             </div>
-                            
                             <div class="form__group">
                                 <label class="toggle">
                                     <input type="checkbox" class="toggle__input" id="file-processing-notifications" checked>
@@ -183,7 +170,6 @@
                                     <span class="toggle__label">Notify me about file processing completion</span>
                                 </label>
                             </div>
-                            
                             <div class="form__group">
                                 <label class="toggle">
                                     <input type="checkbox" class="toggle__input" id="promotional-emails">
@@ -191,20 +177,12 @@
                                     <span class="toggle__label">Send me promotional emails</span>
                                 </label>
                             </div>
-                            
-                            <div class="form__actions">
-                                <button class="btn btn--primary" onclick="saveNotificationSettings()">
-                                    Save Notification Settings
-                                </button>
-                            </div>
                         </div>
                     </div>
-                    
                     <div class="settings__card">
                         <div class="card__header">
                             <h3 class="card__title">In-App Notifications</h3>
                         </div>
-                        
                         <div class="card__content">
                             <div class="form__group">
                                 <label class="toggle">
@@ -213,9 +191,9 @@
                                     <span class="toggle__label">Show notifications in app</span>
                                 </label>
                             </div>
-                            
                             <div class="form__actions">
-                                <button class="btn btn--primary" onclick="saveNotificationSettings()">
+                                <button class="btn btn--primary" id="save-notifications-btn">
+                                    <i class="ri-save-line"></i>
                                     Save Notification Settings
                                 </button>
                             </div>
@@ -229,12 +207,10 @@
                         <h2 class="settings__tab-title">Preferences</h2>
                         <p class="settings__tab-subtitle">Customize your experience</p>
                     </div>
-                    
                     <div class="settings__card">
                         <div class="card__header">
                             <h3 class="card__title">Language & Region</h3>
                         </div>
-                        
                         <div class="card__content">
                             <div class="form__group">
                                 <label class="form__label" for="language">Language</label>
@@ -247,34 +223,33 @@
                                     <option value="zh" {% if user.language == 'zh' %}selected{% endif %}>Chinese</option>
                                 </select>
                             </div>
-                            
                             <div class="form__group">
                                 <label class="form__label" for="timezone">Timezone</label>
                                 <select class="form__input" id="timezone" name="timezone">
                                     <option value="">Select Timezone</option>
                                     <option value="UTC" {% if user.timezone == 'UTC' %}selected{% endif %}>UTC</option>
-                                    <option value="America/New_York" {% if user.timezone == 'America/New_York' %}selected{% endif %}>Eastern Time (US & Canada)</option>
-                                    <option value="America/Chicago" {% if user.timezone == 'America/Chicago' %}selected{% endif %}>Central Time (US & Canada)</option>
-                                    <option value="America/Denver" {% if user.timezone == 'America/Denver' %}selected{% endif %}>Mountain Time (US & Canada)</option>
-                                    <option value="America/Los_Angeles" {% if user.timezone == 'America/Los_Angeles' %}selected{% endif %}>Pacific Time (US & Canada)</option>
+                                    <option value="America/New_York" {% if user.timezone == 'America/New_York' %}selected{% endif %}>Eastern Time</option>
+                                    <option value="America/Chicago" {% if user.timezone == 'America/Chicago' %}selected{% endif %}>Central Time</option>
+                                    <option value="America/Denver" {% if user.timezone == 'America/Denver' %}selected{% endif %}>Mountain Time</option>
+                                    <option value="America/Los_Angeles" {% if user.timezone == 'America/Los_Angeles' %}selected{% endif %}>Pacific Time</option>
                                     <option value="Europe/London" {% if user.timezone == 'Europe/London' %}selected{% endif %}>London</option>
                                     <option value="Europe/Paris" {% if user.timezone == 'Europe/Paris' %}selected{% endif %}>Paris</option>
                                     <option value="Asia/Tokyo" {% if user.timezone == 'Asia/Tokyo' %}selected{% endif %}>Tokyo</option>
                                     <option value="Asia/Shanghai" {% if user.timezone == 'Asia/Shanghai' %}selected{% endif %}>Shanghai</option>
                                 </select>
                             </div>
-                            
-                            <button class="btn btn--primary" onclick="savePreferences()">
-                                Save Preferences
-                            </button>
+                            <div class="form__actions">
+                                <button type="button" class="btn btn--primary" id="save-preferences-btn">
+                                    <i class="ri-save-line"></i>
+                                    Save Preferences
+                                </button>
+                            </div>
                         </div>
                     </div>
-                    
                     <div class="settings__card">
                         <div class="card__header">
                             <h3 class="card__title">Appearance</h3>
                         </div>
-                        
                         <div class="card__content">
                             <div class="form__group">
                                 <label class="form__label">Theme</label>
@@ -299,21 +274,20 @@
 
 <!-- Change Password Modal -->
 <div class="modal" id="change-password-modal">
+    <div class="modal__overlay"></div>
     <div class="modal__content">
         <div class="modal__header">
             <h3 class="modal__title">Change Password</h3>
-            <button class="modal__close" onclick="closeChangePasswordModal()">
+            <button class="modal__close" type="button" aria-label="Close modal">
                 <i class="ri-close-line"></i>
             </button>
         </div>
-        
         <div class="modal__body">
-            <form id="change-password-form">
+            <form id="change-password-form" novalidate>
                 <div class="form__group">
                     <label class="form__label" for="current-password">Current Password</label>
                     <input type="password" class="form__input" id="current-password" name="current_password" required>
                 </div>
-                
                 <div class="form__group">
                     <label class="form__label" for="new-password">New Password</label>
                     <input type="password" class="form__input" id="new-password" name="new_password" required>
@@ -322,14 +296,12 @@
                     </div>
                     <p class="password-strength-text"></p>
                 </div>
-                
                 <div class="form__group">
                     <label class="form__label" for="confirm-password">Confirm New Password</label>
                     <input type="password" class="form__input" id="confirm-password" name="confirm_password" required>
                 </div>
-                
                 <div class="form__actions">
-                    <button type="button" class="btn btn--outline" onclick="closeChangePasswordModal()">Cancel</button>
+                    <button type="button" class="btn btn--outline" id="cancel-password-btn">Cancel</button>
                     <button type="submit" class="btn btn--primary">Change Password</button>
                 </div>
             </form>
@@ -339,275 +311,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
-    // Settings tab navigation
-    document.querySelectorAll('.settings__nav-link').forEach(link => {
-        link.addEventListener('click', function(e) {
-            e.preventDefault();
-            
-            // Remove active class from all tabs and nav items
-            document.querySelectorAll('.settings__tab').forEach(tab => {
-                tab.classList.remove('active');
-            });
-            document.querySelectorAll('.settings__nav-item').forEach(item => {
-                item.classList.remove('active');
-            });
-            
-            // Add active class to clicked nav item
-            this.parentElement.classList.add('active');
-            
-            // Show the corresponding tab
-            const tabId = this.getAttribute('data-tab') + '-tab';
-            document.getElementById(tabId).classList.add('active');
-        });
-    });
-    
-    // Load notification settings when the notifications tab is shown
-    document.querySelector('[data-tab="notifications"]').addEventListener('click', function() {
-        loadNotificationSettings();
-    });
-    
-    // Load preferences when the preferences tab is shown
-    document.querySelector('[data-tab="preferences"]').addEventListener('click', function() {
-        loadPreferences();
-    });
-    
-    // Load notification settings from API
-    function loadNotificationSettings() {
-        fetch('/api/user/settings/notifications')
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                document.getElementById('email-notifications').checked = data.notifications.email_notifications;
-                document.getElementById('in-app-notifications').checked = data.notifications.in_app_notifications;
-                document.getElementById('file-processing-notifications').checked = data.notifications.file_processing_notifications;
-                document.getElementById('promotional-emails').checked = data.notifications.promotional_emails;
-            }
-        })
-        .catch(error => {
-            console.error('Error loading notification settings:', error);
-        });
-    }
-    
-    // Save notification settings to API
-    function saveNotificationSettings() {
-        const settings = {
-            email_notifications: document.getElementById('email-notifications').checked,
-            in_app_notifications: document.getElementById('in-app-notifications').checked,
-            file_processing_notifications: document.getElementById('file-processing-notifications').checked,
-            promotional_emails: document.getElementById('promotional-emails').checked
-        };
-        
-        fetch('/api/user/settings/notifications', {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(settings)
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                // Show success message using toast notification
-                window.ErrorHandler.showErrorNotification('Notification settings saved successfully!', { type: 'success' });
-            } else {
-                // Show error message
-                window.ErrorHandler.showErrorNotification('Error: ' + data.error, { type: 'error' });
-            }
-        })
-        .catch(error => {
-            // Show error message
-            window.ErrorHandler.showErrorNotification('Error saving notification settings: ' + error.message, { type: 'error' });
-        });
-    }
-    
-    // Load preferences from API
-    function loadPreferences() {
-        fetch('/api/user/settings')
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                document.getElementById('language').value = data.settings.language || '';
-                document.getElementById('timezone').value = data.settings.timezone || '';
-            }
-        })
-        .catch(error => {
-            console.error('Error loading preferences:', error);
-        });
-    }
-    
-    // Save preferences to API
-    function savePreferences() {
-        const settings = {
-            language: document.getElementById('language').value,
-            timezone: document.getElementById('timezone').value
-        };
-        
-        fetch('/api/user/settings', {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(settings)
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                // Show success message using toast notification
-                window.ErrorHandler.showErrorNotification('Preferences saved successfully!', { type: 'success' });
-            } else {
-                // Show error message
-                window.ErrorHandler.showErrorNotification('Error: ' + data.error, { type: 'error' });
-            }
-        })
-        .catch(error => {
-            // Show error message
-            window.ErrorHandler.showErrorNotification('Error saving preferences: ' + error.message, { type: 'error' });
-        });
-    }
-
-    // Open change password modal
-    function openChangePasswordModal() {
-        document.getElementById('change-password-modal').classList.add('active');
-        document.body.style.overflow = 'hidden';
-    }
-    
-    // Close change password modal
-    function closeChangePasswordModal() {
-        document.getElementById('change-password-modal').classList.remove('active');
-        document.body.style.overflow = '';
-    }
-    
-    // Handle change password form submission
-    document.getElementById('change-password-form').addEventListener('submit', function(e) {
-        e.preventDefault();
-        
-        const formData = new FormData(this);
-        const data = Object.fromEntries(formData);
-        
-        // Check if passwords match
-        if (data.new_password !== data.confirm_password) {
-            // Show error message
-            window.ErrorHandler.showErrorNotification('New passwords do not match!', { type: 'error' });
-            return;
-        }
-        
-        fetch('/api/user/change-password', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(data)
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                // Show success message using toast notification
-                window.ErrorHandler.showErrorNotification('Password changed successfully!', { type: 'success' });
-                closeChangePasswordModal();
-                // Reset form
-                this.reset();
-            } else {
-                // Show error message
-                window.ErrorHandler.showErrorNotification('Error: ' + data.error, { type: 'error' });
-            }
-        })
-        .catch(error => {
-            // Show error message
-            window.ErrorHandler.showErrorNotification('Error changing password: ' + error.message, { type: 'error' });
-        });
-    });
-    
-    // Password strength meter
-    document.getElementById('new-password').addEventListener('input', function() {
-        const password = this.value;
-        const strengthMeter = document.querySelector('.password-strength-meter');
-        const strengthText = document.querySelector('.password-strength-text');
-        
-        let strength = 0;
-        let strengthTextValue = '';
-        
-        if (password.length >= 8) strength++;
-        if (/[A-Z]/.test(password)) strength++;
-        if (/[a-z]/.test(password)) strength++;
-        if (/[0-9]/.test(password)) strength++;
-        if (/[^A-Za-z0-9]/.test(password)) strength++;
-        
-        strengthMeter.style.width = (strength * 20) + '%';
-        
-        if (strength < 2) {
-            strengthTextValue = 'Weak';
-            strengthMeter.style.backgroundColor = '#ef4444';
-        } else if (strength < 4) {
-            strengthTextValue = 'Medium';
-            strengthMeter.style.backgroundColor = '#f59e0b';
-        } else {
-            strengthTextValue = 'Strong';
-            strengthMeter.style.backgroundColor = '#10b981';
-        }
-        
-        strengthText.textContent = strengthTextValue;
-    });
-    
-    // Close modals when clicking outside
-    document.querySelectorAll('.modal').forEach(modal => {
-        modal.addEventListener('click', function(e) {
-            if (e.target === this) {
-                this.classList.remove('active');
-                document.body.style.overflow = '';
-            }
-        });
-    });
-    
-    // Close modals with Escape key
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            document.querySelectorAll('.modal.active').forEach(modal => {
-                modal.classList.remove('active');
-                document.body.style.overflow = '';
-            });
-        }
-    });
-    
-    // Setup settings tabs navigation
-    document.addEventListener('DOMContentLoaded', function() {
-        const tabLinks = document.querySelectorAll('.settings__nav-link');
-        const tabContents = document.querySelectorAll('.settings__tab');
-
-        tabLinks.forEach(link => {
-            link.addEventListener('click', function(e) {
-                e.preventDefault();
-                
-                // Get the target tab ID
-                const tabId = this.dataset.tab;
-                const tabContent = document.getElementById(`${tabId}-tab`);
-                
-                // Remove active class from all tabs
-                tabLinks.forEach(link => {
-                    link.parentElement.classList.remove('active');
-                });
-                tabContents.forEach(content => {
-                    content.classList.remove('active');
-                });
-                
-                // Set active class on clicked tab
-                this.parentElement.classList.add('active');
-                tabContent.classList.add('active');
-                
-                // Update URL hash for deep linking
-                window.location.hash = tabId;
-            });
-        });
-        
-        // Handle deep linking via URL hash
-        const hash = window.location.hash.substring(1);
-        if (hash) {
-            const activeTab = document.querySelector(`.settings__nav-link[data-tab="${hash}"]`);
-            if (activeTab) {
-                activeTab.click();
-            }
-        }
-    });
-
-</script>
+<script src="{{ url_for('static', filename='js/settings.js') }}"></script>
 {% endblock %}

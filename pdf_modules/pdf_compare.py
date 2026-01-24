@@ -16,7 +16,9 @@ try:
 except ImportError:
     _VISUAL_MODE_ENABLED = False
     # Define dummy types for type hints if imports fail
-    class Image: pass
+    class Image:
+        class Image:
+            pass  # Dummy class for type hints
     class PdfReadError(Exception): pass
 
 # --- Structured Return Type ---
@@ -257,7 +259,7 @@ class PDFCompareMixin(PDFValidationMixin):
 
     @staticmethod
     def _compare_image_pair(
-        page_tuple: Tuple[Image.Image, Image.Image, int, float]
+        page_tuple: Tuple['Image', 'Image', int, float]
     ) -> Tuple[int, bool]:
         """
         Helper function to compare two PIL Images.

@@ -10,7 +10,7 @@ from flask_migrate import Migrate
 from itsdangerous import URLSafeTimedSerializer
 
 from config import config
-from database.models import db, User
+from database.db import db, User, init_db
 from Feature.feature_manager import feature_manager
 from common.health_check import run_health_checks
 
@@ -64,6 +64,10 @@ def create_app(config_name=None):
     csrf.init_app(app)
     mail.init_app(app)
     migrate.init_app(app, db)
+    
+    # Initialize database tables
+    with app.app_context():
+        init_db(app)
     
     # Init serializer
     global serializer

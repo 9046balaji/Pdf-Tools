@@ -30,13 +30,16 @@ def register_authentication_features(app):
         from database.models import User
         
         if request.method == 'GET':
+            if current_user.is_authenticated:
+                return redirect(url_for('dashboard'))
             return render_template('login/register.html')
         
         # POST method - handle registration
         try:
             data = request.get_json() if request.is_json else request.form
             
-            username = data.get('username', '').strip()
+            # Enforce lowercase username
+            username = data.get('username', '').strip().lower()
             email = data.get('email', '').strip().lower()
             password = data.get('password', '')
             confirm_password = data.get('confirm_password', '')
@@ -136,13 +139,16 @@ def register_authentication_features(app):
         from werkzeug.security import check_password_hash
         
         if request.method == 'GET':
+            if current_user.is_authenticated:
+                return redirect(url_for('dashboard'))
             return render_template('login/index.html')
         
         # POST method - handle login
         try:
             data = request.get_json() if request.is_json else request.form
             
-            username = data.get('username', '').strip()
+            # Enforce lowercase username
+            username = data.get('username', '').strip().lower()
             password = data.get('password', '')
             remember = data.get('remember', False)
             

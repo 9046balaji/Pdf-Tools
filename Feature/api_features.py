@@ -1518,7 +1518,7 @@ def register_api_features(app):
                             file_blob=file_blob,  # Store full file content in database
                             mime_type='application/pdf',
                             processing_type=operation,
-                            processing_details={'operation': operation, 'timestamp': datetime.utcnow().isoformat()}
+                            processing_details={'operation': operation, 'timestamp': datetime.now(timezone.utc).isoformat()}
                         )
                         
                         db.session.add(processed_file)

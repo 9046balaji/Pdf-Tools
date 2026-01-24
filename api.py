@@ -19,7 +19,7 @@ Requirements:
 import logging
 import os
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional, Dict, Any
 
@@ -62,12 +62,13 @@ class ConversionRequest(BaseModel):
         description="Conversion timeout in seconds (10-300)"
     )
     
-    class Config:
-        schema_extra = {
+    model_config = {
+        "json_schema_extra": {
             "example": {
                 "timeout": 120
             }
         }
+    }
 
 
 class ConversionResponse(BaseModel):
@@ -107,7 +108,7 @@ class HealthResponse(BaseModel):
     celery_worker: str = Field(..., description="Celery worker status")
     redis_connection: str = Field(..., description="Redis connection status")
     circuit_breaker: str = Field(..., description="Circuit breaker state (closed, open, half_open)")
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 # ============================================================================
@@ -299,7 +300,7 @@ async def health_check_endpoint() -> Dict[str, Any]:
         'celery_worker': celery_status,
         'redis_connection': redis_status,
         'circuit_breaker': cb.state,
-        'timestamp': datetime.utcnow()
+        'timestamp': datetime.now(timezone.utc)
     }
 
 
@@ -818,7 +819,7 @@ async def http_exception_handler(request, exc):
         content={
             'error': exc.detail,
             'error_code': f"HTTP_{exc.status_code}",
-            'timestamp': datetime.utcnow().isoformat()
+            'timestamp': datetime.now(timezone.utc).isoformat()
         }
     )
 
@@ -832,7 +833,7 @@ async def general_exception_handler(request, exc):
         content={
             'error': 'Internal server error',
             'error_code': 'INTERNAL_ERROR',
-            'timestamp': datetime.utcnow().isoformat()
+            'timestamp': datetime.now(timezone.utc).isoformat()
         }
     )
 

@@ -299,16 +299,12 @@ def register_file_management_features(app):
             # Step 7: Create database record with error handling
             try:
                 file_record = FileRecord(
-                    filename=unique_filename,
                     original_filename=original_filename,
+                    stored_filename=unique_filename,
+                    file_path=storage_path,
                     file_size=file_info['file_size'],
                     file_type=file_info['file_type'],
-                    user_id=current_user.id,
-                    storage_path=storage_path,
-                    storage_type=storage_type,
-                    file_blob=file_binary,  # Store binary if blob storage is enabled
-                    # UPDATED: Use dynamic MIME type from validation
-                    mime_type=file_info.get('mime_type', 'application/pdf')
+                    user_id=current_user.id
                 )
                 
                 db.session.add(file_record)
@@ -394,17 +390,12 @@ def register_file_management_features(app):
     def list_files():
         """List all files for the current user - both uploaded and processed"""
         # Import database models inside the function to avoid circular imports
-        from database.models import FileRecord, ProcessedFile, FileConversionRecord
+        from database.models import FileRecord
         
         try:
-            # Get uploaded files (from uploads_file table)
+            # Get uploaded files (from file_records table)
             uploaded_files = FileRecord.query.filter_by(user_id=current_user.id).order_by(
-                FileRecord.upload_date.desc()
-            ).all()
-            
-            # Get processed files (from processed_files table)
-            processed_files = ProcessedFile.query.filter_by(user_id=current_user.id).order_by(
-                ProcessedFile.processing_date.desc()
+                FileRecord.upload_time.desc()
             ).all()
             
             file_list = []
@@ -413,34 +404,16 @@ def register_file_management_features(app):
             for file in uploaded_files:
                 file_list.append({
                     'id': file.id,
-                    'filename': file.filename,
+                    'filename': file.original_filename,
                     'original_filename': file.original_filename,
+                    'stored_filename': file.stored_filename,
                     'file_size': file.file_size,
                     'file_type': file.file_type,
-                    'upload_date': file.upload_date.isoformat() if file.upload_date else None,
+                    'upload_time': file.upload_time.isoformat() if file.upload_time else None,
                     'last_accessed': file.last_accessed.isoformat() if file.last_accessed else None,
                     'access_count': file.access_count,
-                    'storage_type': file.storage_type,
                     'status': 'uploaded',
-                    'source_table': 'uploads_file'
-                })
-            
-            # Add processed files
-            for file in processed_files:
-                file_list.append({
-                    'id': file.id,
-                    'filename': file.filename,
-                    'original_filename': file.original_filename,
-                    'file_size': file.file_size,
-                    'file_type': file.file_type,
-                    'processing_type': file.processing_type,
-                    'processing_date': file.processing_date.isoformat() if file.processing_date else None,
-                    'last_accessed': file.last_accessed.isoformat() if file.last_accessed else None,
-                    'access_count': file.access_count,
-                    'storage_type': file.storage_type,
-                    'status': 'processed',
-                    'source_table': 'processed_files',
-                    'original_upload_id': file.original_upload_id
+                    'file_path': file.file_path
                 })
             
             return jsonify({
