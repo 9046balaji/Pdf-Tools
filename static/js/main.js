@@ -358,11 +358,18 @@ const App = {
   closeModal() {
     const modal = document.getElementById('pdf-tool-modal');
     if (modal) {
-      // CRITICAL: Clear files when closing modal
+      // CRITICAL: Clear files and reset tool initialization state when closing modal
       // This ensures fresh state when reopening any tool
       if (window.PDFTools) {
         console.log(`Closing modal - clearing PDFTools.files (${window.PDFTools.files.size} files)`);
         window.PDFTools.files.clear();
+        
+        // CRITICAL FIX: Also clear the initializedTools set so event listeners can be reattached
+        // when the modal is reopened
+        if (window.PDFTools.initializedTools) {
+          console.log(`Clearing initializedTools set (${window.PDFTools.initializedTools.size} tools)`);
+          window.PDFTools.initializedTools.clear();
+        }
       }
       
       modal.classList.remove('active');
@@ -382,7 +389,10 @@ const App = {
       convert: this.getConvertToolHTML(),
       watermark: this.getWatermarkToolHTML(),
       protect: this.getProtectToolHTML(),
+      unlock: this.getUnlockToolHTML(),
       sign: this.getSignToolHTML(),
+      repair: this.getRepairToolHTML(),
+      'pdf-to-jpg': this.getPdfToJpgToolHTML(),
       'word-to-pdf': this.getWordToPdfToolHTML(),
       'powerpoint-to-pdf': this.getPowerpointToPdfToolHTML(),
       'excel-to-pdf': this.getExcelToPdfToolHTML(),
@@ -1508,6 +1518,130 @@ const App = {
           <button class="btn btn--primary" id="pdf-to-powerpoint-execute" disabled>
             <i class="ri-file-ppt-line"></i>
             Convert to PowerPoint
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
+  // Unlock PDF Tool Template
+  getUnlockToolHTML() {
+    return `
+      <div class="tool__content">
+        <p class="tool__description">Remove password protection from PDF files.</p>
+        
+        <section class="upload-section" id="unlock-upload-section">
+          <div class="upload-section__header">
+            <i class="ri-upload-cloud-2-line upload-section__icon"></i>
+            <h3 class="upload-section__title">Select Protected PDF</h3>
+          </div>
+          
+          <div class="upload-dropzone" id="unlock-dropzone">
+            <i class="ri-upload-2-line upload-dropzone__icon"></i>
+            <p class="upload-dropzone__text">Drag and drop files here or <span class="upload-dropzone__highlight">click to browse</span></p>
+            <p style="color: #999; font-size: 0.85rem; margin: 0;">Supported formats: .pdf</p>
+          </div>
+          <input type="file" id="unlock-file-input" class="upload-file-input" accept=".pdf" data-feature="unlock">
+          <div class="upload-buttons">
+            <button type="button" class="upload-btn" id="unlock-browse-btn"><i class="ri-folder-open-line"></i> Browse Files</button>
+            <button type="button" class="upload-btn upload-btn--secondary" id="unlock-clear-btn"><i class="ri-refresh-line"></i> Clear</button>
+          </div>
+        </section>
+        
+        <div class="form__group">
+          <label class="form__label">PDF Password</label>
+          <input type="password" class="form__input" id="unlock-password" placeholder="Enter the PDF password">
+          <p class="form__help">Enter the password used to protect this PDF</p>
+        </div>
+        
+        <div class="tool__actions">
+          <button class="btn btn--primary" id="unlock-execute" disabled>
+            <i class="ri-lock-unlock-line"></i>
+            Unlock PDF
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
+  // Repair PDF Tool Template
+  getRepairToolHTML() {
+    return `
+      <div class="tool__content">
+        <p class="tool__description">Repair corrupted or damaged PDF files.</p>
+        
+        <section class="upload-section" id="repair-upload-section">
+          <div class="upload-section__header">
+            <i class="ri-upload-cloud-2-line upload-section__icon"></i>
+            <h3 class="upload-section__title">Select Damaged PDF</h3>
+          </div>
+          
+          <div class="upload-dropzone" id="repair-dropzone">
+            <i class="ri-upload-2-line upload-dropzone__icon"></i>
+            <p class="upload-dropzone__text">Drag and drop files here or <span class="upload-dropzone__highlight">click to browse</span></p>
+            <p style="color: #999; font-size: 0.85rem; margin: 0;">Supported formats: .pdf</p>
+          </div>
+          <input type="file" id="repair-file-input" class="upload-file-input" accept=".pdf" data-feature="repair">
+          <div class="upload-buttons">
+            <button type="button" class="upload-btn" id="repair-browse-btn"><i class="ri-folder-open-line"></i> Browse Files</button>
+            <button type="button" class="upload-btn upload-btn--secondary" id="repair-clear-btn"><i class="ri-refresh-line"></i> Clear</button>
+          </div>
+        </section>
+        
+        <div class="tool__actions">
+          <button class="btn btn--primary" id="repair-execute" disabled>
+            <i class="ri-tools-line"></i>
+            Repair PDF
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
+  // PDF to JPG Tool Template
+  getPdfToJpgToolHTML() {
+    return `
+      <div class="tool__content">
+        <p class="tool__description">Convert PDF pages to JPG images.</p>
+        
+        <section class="upload-section" id="pdf-to-jpg-upload-section">
+          <div class="upload-section__header">
+            <i class="ri-upload-cloud-2-line upload-section__icon"></i>
+            <h3 class="upload-section__title">Select PDF File</h3>
+          </div>
+          
+          <div class="upload-dropzone" id="pdf-to-jpg-dropzone">
+            <i class="ri-upload-2-line upload-dropzone__icon"></i>
+            <p class="upload-dropzone__text">Drag and drop files here or <span class="upload-dropzone__highlight">click to browse</span></p>
+            <p style="color: #999; font-size: 0.85rem; margin: 0;">Supported formats: .pdf</p>
+          </div>
+          <input type="file" id="pdf-to-jpg-file-input" class="upload-file-input" accept=".pdf" data-feature="pdf-to-jpg">
+          <div class="upload-buttons">
+            <button type="button" class="upload-btn" id="pdf-to-jpg-browse-btn"><i class="ri-folder-open-line"></i> Browse Files</button>
+            <button type="button" class="upload-btn upload-btn--secondary" id="pdf-to-jpg-clear-btn"><i class="ri-refresh-line"></i> Clear</button>
+          </div>
+        </section>
+        
+        <div class="form__group">
+          <label class="form__label">Image Quality (DPI)</label>
+          <select class="form__select" id="pdf-to-jpg-dpi">
+            <option value="72">72 DPI (Screen quality)</option>
+            <option value="150" selected>150 DPI (Standard quality)</option>
+            <option value="300">300 DPI (High quality)</option>
+            <option value="600">600 DPI (Print quality)</option>
+          </select>
+        </div>
+        
+        <div class="form__group">
+          <label class="form__label">Pages to Convert</label>
+          <input type="text" class="form__input" id="pdf-to-jpg-pages" placeholder="e.g., 1,3,5-7 or leave empty for all pages">
+          <p class="form__help">Leave empty to convert all pages</p>
+        </div>
+        
+        <div class="tool__actions">
+          <button class="btn btn--primary" id="pdf-to-jpg-execute" disabled>
+            <i class="ri-image-line"></i>
+            Convert to Images
           </button>
         </div>
       </div>

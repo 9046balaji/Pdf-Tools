@@ -98,7 +98,60 @@ const Dashboard = {
     this.loadFiles();
     this.setupEventListeners();
     this.restoreSectionStates();
+    this.loadDashboardStats();
     console.log('Dashboard initialized');
+  },
+  
+  // Load dashboard statistics
+  async loadDashboardStats() {
+    try {
+      const response = await fetch('/api/dashboard/stats', {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        console.warn('Failed to load dashboard stats');
+        return;
+      }
+      
+      const data = await response.json();
+      
+      if (data.success && data.stats) {
+        this.updateStatsDisplay(data.stats);
+      }
+    } catch (error) {
+      console.warn('Error loading dashboard stats:', error);
+    }
+  },
+  
+  // Update stats display on dashboard
+  updateStatsDisplay(stats) {
+    const statUploaded = document.getElementById('stat-uploaded');
+    const statProcessed = document.getElementById('stat-processed');
+    const statStorage = document.getElementById('stat-storage');
+    const statOperations = document.getElementById('stat-operations');
+    
+    if (statUploaded) {
+      statUploaded.textContent = stats.uploaded_files || 0;
+    }
+    
+    if (statProcessed) {
+      statProcessed.textContent = stats.processed_files || 0;
+    }
+    
+    if (statStorage) {
+      statStorage.textContent = this.formatFileSize(stats.total_storage_bytes || 0);
+    }
+    
+    if (statOperations) {
+      // Count total operations from breakdown
+      const totalOps = Object.values(stats.operations_breakdown || {}).reduce((a, b) => a + b, 0);
+      statOperations.textContent = totalOps || stats.processed_files || 0;
+    }
   },
   
   // Restore section states from localStorage
@@ -366,7 +419,7 @@ const Dashboard = {
                         <div class="file__checkbox">
                             <input type="checkbox" id="file-${file.id}" ${isSelected ? 'checked' : ''} 
                                    onchange="Dashboard.toggleFileSelection('${file.id}')">
-                            <label for="file-${file.id}" class="sr-only">Select ${displayFilename}</label>
+                            <label for="file-${file.id}" title="Select ${displayFilename}"></label>
                         </div>
                     </div>
                     
@@ -421,7 +474,7 @@ const Dashboard = {
                         <div class="file__checkbox">
                             <input type="checkbox" id="file-${file.id}" ${isSelected ? 'checked' : ''} 
                                    onchange="Dashboard.toggleFileSelection('${file.id}')">
-                            <label for="file-${file.id}" class="sr-only">Select ${file.filename}</label>
+                            <label for="file-${file.id}" title="Select ${file.filename}"></label>
                         </div>
                     </div>
                     
@@ -542,56 +595,111 @@ const Dashboard = {
     
   // Clear selection
   clearSelection() {
+    console.log('clearSelection called');
     this.selectedFiles.clear();
-    const container = document.getElementById('files-container');
-    this.renderFiles(container);
+    
+    // Update all checkboxes
+    const checkboxes = document.querySelectorAll('.file-checkbox');
+    checkboxes.forEach(cb => {
+      cb.checked = false;
+    });
+    
+    // Update bulk actions visibility
+    this.updateBulkActions();
+    
+    // Re-render files
+    const uploadedContainer = document.getElementById('uploaded-files-container');
+    const processedContainer = document.getElementById('processed-files-container');
+    if (uploadedContainer && processedContainer) {
+      this.renderFilesByCategory(uploadedContainer, processedContainer);
+    }
   },
   
   // Update bulk actions visibility
   updateBulkActions() {
-    let bulkActionsContainer = document.getElementById('bulk-actions-container');
+    const bulkActionsContainer = document.getElementById('bulk-actions-container');
+    
+    if (!bulkActionsContainer) {
+      console.warn('Bulk actions container not found in DOM');
+      return;
+    }
     
     if (this.selectedFiles.size > 0) {
-      // Show or create bulk actions
-      if (!bulkActionsContainer) {
-        const filesContainer = document.getElementById('files-container');
-        bulkActionsContainer = document.createElement('div');
-        bulkActionsContainer.id = 'bulk-actions-container';
-        bulkActionsContainer.className = 'bulk-actions';
-        filesContainer.parentNode.insertBefore(bulkActionsContainer, filesContainer.nextSibling);
-      }
-      
+      bulkActionsContainer.style.display = 'flex';
       bulkActionsContainer.innerHTML = `
-        <div class="bulk-actions__header">
-          <h3>${this.selectedFiles.size} file(s) selected</h3>
+        <div class="bulk-actions__info">
+          <i class="ri-checkbox-multiple-line"></i>
+          <span>${this.selectedFiles.size} file(s) selected</span>
         </div>
         <div class="bulk-actions__buttons">
-          <button class="btn btn--primary" onclick="Dashboard.deleteSelected()">
-            <i class="ri-delete-bin-line"></i> Delete Selected
+          <button type="button" class="btn btn--success btn--sm" onclick="Dashboard.downloadSelected()" title="Download all selected files">
+            <i class="ri-download-2-line"></i> Download
           </button>
-          <button class="btn btn--outline" onclick="Dashboard.clearSelection()">
-            <i class="ri-close-line"></i> Clear Selection
+          <button type="button" class="btn btn--primary btn--sm" onclick="Dashboard.mergeSelected()" ${this.selectedFiles.size < 2 ? 'disabled' : ''} title="Merge selected PDFs">
+            <i class="ri-file-copy-line"></i> Merge
+          </button>
+          <button type="button" class="btn btn--danger btn--sm" onclick="Dashboard.deleteSelected()" title="Delete selected files">
+            <i class="ri-delete-bin-line"></i> Delete
+          </button>
+          <button type="button" class="btn btn--outline btn--sm" onclick="Dashboard.clearSelection()" title="Clear selection">
+            <i class="ri-close-line"></i> Clear
           </button>
         </div>
       `;
     } else {
-      // Hide bulk actions
-      if (bulkActionsContainer) {
-        bulkActionsContainer.style.display = 'none';
-      }
+      bulkActionsContainer.style.display = 'none';
+      bulkActionsContainer.innerHTML = '';
     }
   },
+  
+  // Download all selected files
+  async downloadSelected() {
+    console.log('downloadSelected called, selectedFiles:', this.selectedFiles.size);
+    
+    if (this.selectedFiles.size === 0) {
+      App.showToast('No files selected', 'warning');
+      return;
+    }
+    
+    App.showToast(`Downloading ${this.selectedFiles.size} file(s)...`, 'info');
+    
+    // Download each file with a small delay
+    const fileIds = Array.from(this.selectedFiles);
+    for (let i = 0; i < fileIds.length; i++) {
+      setTimeout(() => {
+        this.downloadFile(fileIds[i]);
+      }, i * 500); // 500ms delay between downloads
+    }
+  },
+  
   downloadFile(fileId) {
     // Show feedback
     App.showToast('Downloading file...', 'info');
     
-    // Find the file to get its name
+    // Find the file to get its name and source
     const file = this.files.find(f => f.id === fileId);
     const filename = file ? file.filename : 'file';
     
+    // Extract source and actual ID from composite ID (e.g., "upload_1" or "processed_1")
+    let source = 'auto';
+    let actualId = fileId;
+    
+    if (file && file.source) {
+      source = file.source === 'processed' ? 'processed_files' : 'uploads_file';
+      actualId = file.file_id || fileId;
+    } else if (typeof fileId === 'string') {
+      if (fileId.startsWith('upload_')) {
+        source = 'uploads_file';
+        actualId = fileId.replace('upload_', '');
+      } else if (fileId.startsWith('processed_')) {
+        source = 'processed_files';
+        actualId = fileId.replace('processed_', '');
+      }
+    }
+    
     // Create a temporary anchor element to trigger download
     const link = document.createElement('a');
-    link.href = `/download?id=${fileId}`;
+    link.href = `/download?id=${actualId}&source=${source}`;
     link.download = filename;
     
     // Add visual feedback on the button
@@ -700,24 +808,12 @@ const Dashboard = {
   // Extract text from file
   async extractText(fileId) {
     try {
-      // Find the file record from the dashboard's loaded files
-      const fileRecord = this.files.find(f => f.id === fileId);
-      if (!fileRecord) {
-        App.showToast('File record not found.', 'error');
-        return;
-      }
+      const formData = new FormData();
+      formData.append('file_id', fileId);
       
-      // The backend expects the unique filename (key), not the database ID
-      const fileKey = fileRecord.filename;
-      
-      const response = await fetch(`/enhanced/extract`, {
+      const response = await fetch(`/enhanced/extract-upload`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          file_key: fileKey
-        })
+        body: formData
       });
       
       let data;
@@ -731,14 +827,8 @@ const Dashboard = {
             
       if (response.ok) {
         App.showToast('Text extracted successfully', 'success');
-        // Mark file as processed
         this.markFileAsProcessed(fileId);
-        if (data.download_url) {
-          // Generate filename with operation prefix
-          const outputFilename = this.generateOutputFilename('extract_text', fileKey);
-          // Download file with proper name
-          this.downloadWithFilename(data.download_url, outputFilename);
-        }
+        this.loadFiles();
       } else {
         App.showToast(data.error || 'Failed to extract text', 'error');
       }
@@ -754,24 +844,12 @@ const Dashboard = {
     }
         
     try {
-      // Find the file record from the dashboard's loaded files
-      const fileRecord = this.files.find(f => f.id === fileId);
-      if (!fileRecord) {
-        App.showToast('File record not found.', 'error');
-        return;
-      }
+      const formData = new FormData();
+      formData.append('file_id', fileId);
       
-      // The backend expects the unique filename (key), not the database ID
-      const fileKey = fileRecord.filename;
-      
-      const response = await fetch(`/enhanced/split`, {
+      const response = await fetch(`/enhanced/split-upload`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          file_key: fileKey
-        })
+        body: formData
       });
       
       let data;
@@ -784,10 +862,8 @@ const Dashboard = {
       }
             
       if (response.ok) {
-        App.showToast(`PDF split into ${data.file_ids ? data.file_ids.length : 'multiple'} pages`, 'success');
-        // Mark original file as processed
+        App.showToast(data.message || 'PDF split successfully', 'success');
         this.markFileAsProcessed(fileId);
-        // Reload files to show split files with proper naming
         this.loadFiles();
       } else {
         App.showToast(data.error || 'Failed to split PDF', 'error');
@@ -809,25 +885,13 @@ const Dashboard = {
     }
         
     try {
-      // Find the file record from the dashboard's loaded files
-      const fileRecord = this.files.find(f => f.id === fileId);
-      if (!fileRecord) {
-        App.showToast('File record not found.', 'error');
-        return;
-      }
+      const formData = new FormData();
+      formData.append('file_id', fileId);
+      formData.append('rotation_angle', parsedAngle);
       
-      // The backend expects the unique filename (key), not the database ID
-      const fileKey = fileRecord.filename;
-      
-      const response = await fetch(`/enhanced/rotate`, {
+      const response = await fetch(`/enhanced/rotate-upload`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          file_key: fileKey,
-          rotation_angle: parsedAngle
-        })
+        body: formData
       });
       
       let data;
@@ -841,14 +905,8 @@ const Dashboard = {
             
       if (response.ok) {
         App.showToast('PDF rotated successfully', 'success');
-        // Mark file as processed
         this.markFileAsProcessed(fileId);
-        if (data.download_url) {
-          // Generate filename with operation prefix
-          const outputFilename = this.generateOutputFilename('rotated', fileKey);
-          // Download file with proper name
-          this.downloadWithFilename(data.download_url, outputFilename);
-        }
+        this.loadFiles();
       } else {
         App.showToast(data.error || 'Failed to rotate PDF', 'error');
       }
@@ -862,26 +920,35 @@ const Dashboard = {
     if (!confirm('Are you sure you want to delete this file?')) {
       return;
     }
+    
+    // Find the file to get source information
+    const file = this.files.find(f => f.id === fileId);
+    
+    // Extract source and actual ID from composite ID
+    let source = 'auto';
+    let actualId = fileId;
+    
+    if (file && file.source) {
+      source = file.source === 'processed' ? 'processed_files' : 'uploads_file';
+      actualId = file.file_id || fileId;
+    } else if (typeof fileId === 'string') {
+      if (fileId.startsWith('upload_')) {
+        source = 'uploads_file';
+        actualId = fileId.replace('upload_', '');
+      } else if (fileId.startsWith('processed_')) {
+        source = 'processed_files';
+        actualId = fileId.replace('processed_', '');
+      }
+    }
         
     try {
-      // Find the file record from the dashboard's loaded files
-      const fileRecord = this.files.find(f => f.id === fileId);
-      if (!fileRecord) {
-        App.showToast('File record not found.', 'error');
-        return;
-      }
-      
-      // The backend expects the unique filename (key), not the database ID
-      const fileKey = fileRecord.filename;
+      const formData = new FormData();
+      formData.append('file_id', actualId);
+      formData.append('source', source);
       
       const response = await fetch(`/enhanced/delete`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          file_key: fileKey
-        })
+        body: formData
       });
       
       if (response.ok) {
@@ -908,29 +975,48 @@ const Dashboard = {
       App.showToast('Please select at least 2 files to merge', 'error');
       return;
     }
+    
+    App.showToast('Merging files...', 'info');
         
     try {
-      // Convert file IDs to file keys (filenames) from the loaded files
-      const fileKeys = Array.from(this.selectedFiles)
-        .map(fileId => {
-          const fileRecord = this.files.find(f => f.id === fileId);
-          return fileRecord ? fileRecord.filename : null;
-        })
-        .filter(key => key !== null);
+      // Convert composite file IDs to actual IDs with source info
+      const formData = new FormData();
       
-      if (fileKeys.length < 2) {
+      // Process file IDs to extract actual IDs and sources
+      const fileInfos = Array.from(this.selectedFiles).map(fileId => {
+        const file = this.files.find(f => f.id === fileId);
+        
+        let source = 'auto';
+        let actualId = fileId;
+        
+        if (file && file.source) {
+          source = file.source === 'processed' ? 'processed_files' : 'uploads_file';
+          actualId = file.file_id || fileId;
+        } else if (typeof fileId === 'string') {
+          if (fileId.startsWith('upload_')) {
+            source = 'uploads_file';
+            actualId = fileId.replace('upload_', '');
+          } else if (fileId.startsWith('processed_')) {
+            source = 'processed_files';
+            actualId = fileId.replace('processed_', '');
+          }
+        }
+        
+        return { id: actualId, source: source };
+      });
+      
+      // Add processed file info as JSON
+      formData.append('file_ids', JSON.stringify(fileInfos.map(f => f.id)));
+      formData.append('file_sources', JSON.stringify(fileInfos.map(f => f.source)));
+      
+      if (fileInfos.length < 2) {
         App.showToast('Unable to merge selected files. File information missing.', 'error');
         return;
       }
       
-      const response = await fetch('/enhanced/merge', {
+      const response = await fetch('/enhanced/merge-upload', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          file_keys: fileKeys
-        })
+        body: formData
       });
       
       let data;
@@ -946,9 +1032,11 @@ const Dashboard = {
         App.showToast('Files merged successfully', 'success');
         if (data.download_url) {
           window.location.href = data.download_url;
+        } else {
+          // Refresh file list to show the merged result
+          this.clearSelection();
+          this.loadFiles();
         }
-        this.clearSelection();
-        this.loadFiles();
       } else {
         App.showToast(data.error || 'Failed to merge files', 'error');
       }
@@ -959,43 +1047,73 @@ const Dashboard = {
     
   // Delete selected files
   async deleteSelected() {
-    if (this.selectedFiles.size === 0) return;
-        
-    const count = this.selectedFiles.size;
-    if (!confirm(`Are you sure you want to delete ${count} file(s)?`)) {
+    if (this.selectedFiles.size === 0) {
+      App.showToast('No files selected', 'warning');
       return;
     }
         
+    const count = this.selectedFiles.size;
+    if (!confirm(`Are you sure you want to delete ${count} file(s)? This action cannot be undone.`)) {
+      return;
+    }
+    
+    App.showToast(`Deleting ${count} file(s)...`, 'info');
+        
     try {
-      // Convert file IDs to file keys (filenames) from the loaded files
-      const fileKeys = Array.from(this.selectedFiles)
-        .map(fileId => {
-          const fileRecord = this.files.find(f => f.id === fileId);
-          return fileRecord ? fileRecord.filename : null;
-        })
-        .filter(key => key !== null);
+      let successCount = 0;
+      let errorCount = 0;
       
-      if (fileKeys.length === 0) {
-        App.showToast('Unable to delete files. File information missing.', 'error');
-        return;
+      // Delete each file using the correct endpoint with file_id and source
+      for (const fileId of this.selectedFiles) {
+        try {
+          // Find the file to get source information
+          const file = this.files.find(f => f.id === fileId);
+          
+          // Extract source and actual ID from composite ID
+          let source = 'auto';
+          let actualId = fileId;
+          
+          if (file && file.source) {
+            source = file.source === 'processed' ? 'processed_files' : 'uploads_file';
+            actualId = file.file_id || fileId;
+          } else if (typeof fileId === 'string') {
+            if (fileId.startsWith('upload_')) {
+              source = 'uploads_file';
+              actualId = fileId.replace('upload_', '');
+            } else if (fileId.startsWith('processed_')) {
+              source = 'processed_files';
+              actualId = fileId.replace('processed_', '');
+            }
+          }
+          
+          const formData = new FormData();
+          formData.append('file_id', actualId);
+          formData.append('source', source);
+          
+          const response = await fetch(`/enhanced/delete`, {
+            method: 'POST',
+            body: formData
+          });
+          
+          if (response.ok) {
+            successCount++;
+          } else {
+            errorCount++;
+          }
+        } catch (e) {
+          console.error('Error deleting file:', fileId, e);
+          errorCount++;
+        }
       }
       
-      // Delete each file using the correct endpoint
-      const promises = fileKeys.map(fileKey =>
-        fetch(`/enhanced/delete`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            file_key: fileKey
-          })
-        })
-      );
-            
-      await Promise.all(promises);
-            
-      App.showToast(`${count} file(s) deleted successfully`, 'success');
+      if (errorCount === 0) {
+        App.showToast(`${successCount} file(s) deleted successfully`, 'success');
+      } else if (successCount > 0) {
+        App.showToast(`Deleted ${successCount} file(s), ${errorCount} failed`, 'warning');
+      } else {
+        App.showToast(`Failed to delete files`, 'error');
+      }
+      
       this.clearSelection();
       this.loadFiles();
             

@@ -117,23 +117,8 @@ const PDFTools = {
       case 'pdf-to-powerpoint':
         this.initPdfToPowerpointTool();
         break;
-      case 'ipynb-to-pdf':
-        this.initIpynbToPdfTool();
-        break;
-      case 'ipynb-to-docx':
-        this.initIpynbToDocxTool();
-        break;
-      case 'py-to-ipynb':
-        this.initPyToIpynbTool();
-        break;
-      case 'py-to-pdf':
-        this.initPyToPdfTool();
-        break;
-      case 'ipynb-to-py':
-        this.initIpynbToPyTool();
-        break;
-      case 'py-to-docx':
-        this.initPyToDocxTool();
+      case 'pdf-to-jpg':
+        this.initPdfToJpgTool();
         break;
       case 'workflow':
         this.initWorkflowTool();
@@ -1249,63 +1234,13 @@ const PDFTools = {
       });
     }
   },
-    
-  // Initialize IPYNB to PDF tool
-  initIpynbToPdfTool() {
-    const executeButton = document.getElementById('ipynb-to-pdf-execute');
+  
+  // Initialize PDF to JPG tool
+  initPdfToJpgTool() {
+    const executeButton = document.getElementById('pdf-to-jpg-execute');
     if (executeButton) {
       executeButton.addEventListener('click', () => {
-        this.executeIpynbToPdf();
-      });
-    }
-  },
-    
-  // Initialize IPYNB to DOCX tool
-  initIpynbToDocxTool() {
-    const executeButton = document.getElementById('ipynb-to-docx-execute');
-    if (executeButton) {
-      executeButton.addEventListener('click', () => {
-        this.executeIpynbToDocx();
-      });
-    }
-  },
-    
-  // Initialize PY to IPYNB tool
-  initPyToIpynbTool() {
-    const executeButton = document.getElementById('py-to-ipynb-execute');
-    if (executeButton) {
-      executeButton.addEventListener('click', () => {
-        this.executePyToIpynb();
-      });
-    }
-  },
-    
-  // Initialize PY to PDF tool
-  initPyToPdfTool() {
-    const executeButton = document.getElementById('py-to-pdf-execute');
-    if (executeButton) {
-      executeButton.addEventListener('click', () => {
-        this.executePyToPdf();
-      });
-    }
-  },
-    
-  // Initialize IPYNB to PY tool
-  initIpynbToPyTool() {
-    const executeButton = document.getElementById('ipynb-to-py-execute');
-    if (executeButton) {
-      executeButton.addEventListener('click', () => {
-        this.executeIpynbToPy();
-      });
-    }
-  },
-    
-  // Initialize PY to DOCX tool
-  initPyToDocxTool() {
-    const executeButton = document.getElementById('py-to-docx-execute');
-    if (executeButton) {
-      executeButton.addEventListener('click', () => {
-        this.executePyToDocx();
+        this.executePdfToJpg();
       });
     }
   },
@@ -2772,115 +2707,28 @@ const PDFTools = {
         
     await this.processFiles(formData, 'Converting PDF to PowerPoint...');
   },
-    
-  // Execute IPYNB to PDF operation
-  async executeIpynbToPdf() {
+  
+  // Execute PDF to JPG operation
+  async executePdfToJpg() {
     if (this.files.size !== 1) {
-      App.showToast('Please select exactly one Jupyter Notebook', 'error');
+      App.showToast('Please select exactly one PDF file', 'error');
       return;
     }
-        
-    const cleanup = document.getElementById('ipynb-to-pdf-cleanup').checked;
-        
+    
+    const dpi = document.getElementById('pdf-to-jpg-dpi')?.value || '150';
+    const pages = document.getElementById('pdf-to-jpg-pages')?.value || '';
+    
     const formData = new FormData();
     this.files.forEach((file) => {
       formData.append('file', file);
     });
-    formData.append('operation', 'ipynb_to_pdf');
-    formData.append('cleanup', cleanup);
-        
-    await this.processFiles(formData, 'Converting Jupyter Notebook to PDF...');
-  },
-    
-  // Execute IPYNB to DOCX operation
-  async executeIpynbToDocx() {
-    if (this.files.size !== 1) {
-      App.showToast('Please select exactly one Jupyter Notebook', 'error');
-      return;
+    formData.append('operation', 'pdf_to_jpg');
+    formData.append('dpi', dpi);
+    if (pages) {
+      formData.append('pages', pages);
     }
-        
-    const cleanup = document.getElementById('ipynb-to-docx-cleanup').checked;
-        
-    const formData = new FormData();
-    this.files.forEach((file) => {
-      formData.append('file', file);
-    });
-    formData.append('operation', 'ipynb_to_docx');
-    formData.append('cleanup', cleanup);
-        
-    await this.processFiles(formData, 'Converting Jupyter Notebook to DOCX...');
-  },
     
-  // Execute PY to IPYNB operation
-  async executePyToIpynb() {
-    if (this.files.size !== 1) {
-      App.showToast('Please select exactly one Python file', 'error');
-      return;
-    }
-        
-    const formData = new FormData();
-    this.files.forEach((file) => {
-      formData.append('file', file);
-    });
-    formData.append('operation', 'py_to_ipynb');
-        
-    await this.processFiles(formData, 'Converting Python to Jupyter Notebook...');
-  },
-    
-  // Execute PY to PDF operation
-  async executePyToPdf() {
-    if (this.files.size !== 1) {
-      App.showToast('Please select exactly one Python file', 'error');
-      return;
-    }
-        
-    const cleanup = document.getElementById('py-to-pdf-cleanup').checked;
-        
-    const formData = new FormData();
-    this.files.forEach((file) => {
-      formData.append('file', file);
-    });
-    formData.append('operation', 'py_to_pdf');
-    formData.append('cleanup', cleanup);
-        
-    await this.processFiles(formData, 'Converting Python to PDF...');
-  },
-    
-  // Execute IPYNB to PY operation
-  async executeIpynbToPy() {
-    if (this.files.size !== 1) {
-      App.showToast('Please select exactly one Jupyter Notebook', 'error');
-      return;
-    }
-        
-    const formData = new FormData();
-    this.files.forEach((file) => {
-      formData.append('file', file);
-    });
-    formData.append('operation', 'ipynb_to_py');
-        
-    await this.processFiles(formData, 'Extracting Python code from Jupyter Notebook...');
-  },
-    
-  // Execute PY to DOCX operation
-  async executePyToDocx() {
-    if (this.files.size !== 1) {
-      App.showToast('Please select exactly one Python file', 'error');
-      return;
-    }
-        
-    const cleanup = document.getElementById('py-to-docx-cleanup').checked;
-    const style = document.getElementById('py-to-docx-style').value;
-        
-    const formData = new FormData();
-    this.files.forEach((file) => {
-      formData.append('file', file);
-    });
-    formData.append('operation', 'py_to_docx');
-    formData.append('cleanup', cleanup);
-    formData.append('style', style);
-        
-    await this.processFiles(formData, 'Converting Python to DOCX...');
+    await this.processFiles(formData, 'Converting PDF to Images...');
   },
     
   // Execute workflow operation
@@ -3778,12 +3626,6 @@ const PDFTools = {
         'excel-to-pdf': '<i class="ri-file-excel-line"></i> Excel to PDF',
         'html-to-pdf': '<i class="ri-html5-line"></i> HTML to PDF',
         'pdf-to-powerpoint': '<i class="ri-file-ppt-line"></i> PDF to PPT',
-        'ipynb-to-pdf': '<i class="ri-file-code-line"></i> IPYNB to PDF',
-        'ipynb-to-docx': '<i class="ri-file-word-line"></i> IPYNB to DOCX',
-        'py-to-ipynb': '<i class="ri-file-code-line"></i> PY to IPYNB',
-        'py-to-pdf': '<i class="ri-file-code-line"></i> PY to PDF',
-        'ipynb-to-py': '<i class="ri-file-code-line"></i> IPYNB to PY',
-        'py-to-docx': '<i class="ri-file-word-line"></i> PY to DOCX',
         workflow: '<i class="ri-settings-4-line"></i> Process Workflow',
         bulk: '<i class="ri-stack-line"></i> Bulk Process',
         'compress-image': '<i class="ri-image-line"></i> Compress Image',
