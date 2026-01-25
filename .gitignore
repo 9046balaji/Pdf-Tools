@@ -55,7 +55,6 @@ pdf_tool_env/
 *.db
 *.sqlite
 *.sqlite3
-database/*.db
 instance/*.db
 instance/*.sqlite
 instance/*.sqlite3
@@ -71,7 +70,6 @@ tests/
 readmi_files/
 run/
 docker/
-database/
 Multi-Worker Architecture/
 samples/
 powershell/
@@ -173,18 +171,12 @@ pdf_operations_test.ipynb
 ################################################################################
 # ENVIRONMENT VARIABLES & CREDENTIALS
 ################################################################################
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-.env.*
 !.env.example
 .flaskenv
 .grok_api_key
 .twilio_auth
 .auth_tokens
-
+.gitignore
 # Sensitive configurations
 local_settings.py
 local_config.py

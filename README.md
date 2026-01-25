@@ -1,293 +1,405 @@
-# 📄 PDF Tool - All-in-One PDF Solution
+# 📄 PDF Tools - Complete PDF Management Solution
 
-A complete, user-friendly application to work with PDF files. Convert, edit, merge, split, compress, and protect your PDF documents easily!
+A powerful, easy-to-use application for all your PDF needs. Convert, edit, merge, split, compress, protect, and transform PDF documents with just a few clicks!
 
-![Python](https://img.shields.io/badge/Python-3.10+-blue) ![License](https://img.shields.io/badge/License-MIT-green) ![Status](https://img.shields.io/badge/Status-Active-brightgreen)
-
----
-
-## ✨ Features
-
-### PDF Conversion
-- ✅ Convert PDF to Word (DOCX)
-- ✅ Convert PDF to Excel (XLSX)
-- ✅ Convert PDF to PowerPoint (PPTX)
-- ✅ Convert PDF to HTML
-- ✅ Convert PDF to Images (PNG, JPG)
-- ✅ Convert PDF to Text
-
-### PDF Editing & Processing
-- ✅ Merge multiple PDFs into one
-- ✅ Split PDF into separate pages
-- ✅ Compress PDF (reduce file size)
-- ✅ Extract text and images
-- ✅ Rotate pages
-- ✅ Extract specific pages
-
-### PDF Security
-- ✅ Add password protection
-- ✅ Encrypt PDF files
-- ✅ Add watermarks
-- ✅ Add digital signatures
-- ✅ Remove passwords (if authorized)
-
-### Additional Features
-- ✅ Batch processing (process multiple files)
-- ✅ REST API for developers
-- ✅ Web interface (user-friendly UI)
-- ✅ Background task processing
-- ✅ File upload/download management
+![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.1-green?logo=flask&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-yellow)
+![Status](https://img.shields.io/badge/Status-Active-brightgreen)
 
 ---
 
-## 🚀 Quick Start (5 Minutes)
+## 📑 Table of Contents
 
-### Prerequisites
-- Python 3.10 or higher
-- MySQL Server
-- Node.js (optional, for frontend)
-
-### Installation
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/yourusername/PDF-Tool.git
-   cd PDF-Tool
-   ```
-
-2. **Create virtual environment:**
-   ```bash
-   python -m venv pdf_tool_env
-   source pdf_tool_env/bin/activate  # On Windows: pdf_tool_env\Scripts\activate
-   ```
-
-3. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Setup configuration:**
-   ```bash
-   cp .env.example .env
-   # Edit .env with your settings (MySQL connection, etc.)
-   ```
-
-5. **Initialize database:**
-   ```bash
-   python
-   >>> from app import app, db
-   >>> with app.app_context():
-   ...     db.create_all()
-   >>> exit()
-   ```
-
-6. **Run the application:**
-   ```bash
-   python run.py
-   ```
-
-   Visit: **http://localhost:5000**
-
----
-
-## 📋 Table of Contents
-
+- [What is PDF Tools?](#-what-is-pdf-tools)
 - [Features](#-features)
-- [Quick Start](#-quick-start-5-minutes)
-- [Installation Guide](#-installation-guide)
-- [Project Structure](#-project-structure)
-- [Usage](#-usage)
+- [Quick Start Guide](#-quick-start-guide)
+- [Installation](#-installation)
+- [How to Use](#-how-to-use)
 - [API Documentation](#-api-documentation)
+- [Project Structure](#-project-structure)
 - [Configuration](#-configuration)
-- [Security](#-security)
 - [Troubleshooting](#-troubleshooting)
 - [Contributing](#-contributing)
 - [License](#-license)
 
 ---
 
-## 📚 Installation Guide
+## 🎯 What is PDF Tools?
 
-### Detailed Setup Instructions
+**PDF Tools** is an all-in-one solution for working with PDF files. Whether you need to:
 
-See [README_SETUP.md](README_SETUP.md) for complete step-by-step installation guide with detailed explanations.
+- 📝 Convert a PDF to Word for editing
+- 🔗 Merge multiple PDFs into one document
+- ✂️ Split a large PDF into smaller files
+- 🔒 Add password protection to sensitive documents
+- 💧 Add watermarks to your PDFs
+- 🗜️ Compress PDFs to reduce file size
 
-### System Requirements
+...this tool has you covered! It works through a **web browser** (no installation needed on user devices), provides a **REST API** for developers, and can also be used via **command line**.
 
-| Component | Minimum | Recommended |
-|-----------|---------|-------------|
-| Python | 3.10 | 3.11+ |
-| MySQL | 5.7 | 8.0+ |
-| RAM | 2GB | 4GB+ |
-| Disk Space | 500MB | 2GB+ |
-| OS | Windows/Mac/Linux | Windows/Mac/Linux |
+---
 
-### Installing from Requirements
+## ✨ Features
 
-The project includes all necessary packages:
+### 🔄 PDF Conversion
+Convert PDFs to and from various formats:
+
+| From PDF To | From Format To PDF |
+|-------------|-------------------|
+| ✅ Word (DOCX) | ✅ Word (DOCX) |
+| ✅ Excel (XLSX) | ✅ Excel (XLSX) |
+| ✅ PowerPoint (PPTX) | ✅ PowerPoint (PPTX) |
+| ✅ HTML | ✅ HTML |
+| ✅ Images (PNG, JPG) | ✅ Images |
+| ✅ Plain Text | ✅ Jupyter Notebooks |
+
+### ✂️ PDF Editing & Processing
+| Feature | Description |
+|---------|-------------|
+| 🔗 **Merge PDFs** | Combine multiple PDFs into a single document |
+| ✂️ **Split PDF** | Separate a PDF into individual pages or custom ranges |
+| 🗜️ **Compress PDF** | Reduce file size while maintaining quality |
+| 📑 **Extract Pages** | Pull out specific pages from a PDF |
+| 🔄 **Rotate Pages** | Rotate pages 90°, 180°, or 270° |
+| 📝 **Extract Text** | Get all text content from a PDF |
+| 🖼️ **Extract Images** | Save all images from a PDF |
+| 🔧 **Repair PDF** | Fix corrupted or damaged PDF files |
+| 🔍 **Compare PDFs** | Find differences between two PDF files |
+
+### 🔒 PDF Security
+| Feature | Description |
+|---------|-------------|
+| 🔐 **Password Protection** | Add open/edit passwords to PDFs |
+| 🔓 **Remove Password** | Unlock password-protected PDFs (with authorization) |
+| 💧 **Watermarks** | Add text or image watermarks |
+| ✍️ **Digital Signatures** | Add signature stamps to documents |
+| 🔏 **Encryption** | Secure PDFs with AES-256 encryption |
+
+### 📊 OCR & Advanced Features
+| Feature | Description |
+|---------|-------------|
+| 🔍 **OCR (Optical Character Recognition)** | Extract text from scanned documents |
+| 📋 **Batch Processing** | Process multiple files at once |
+| 📈 **Progress Tracking** | Monitor conversion progress in real-time |
+| 🔄 **Background Tasks** | Long operations run in the background |
+
+---
+
+## 🚀 Quick Start Guide
+
+Get up and running in **5 minutes**!
+
+### Step 1: Prerequisites
+
+Make sure you have these installed:
+- ✅ **Python 3.10 or higher** - [Download Python](https://www.python.org/downloads/)
+- ✅ **PostgreSQL** - [Download PostgreSQL](https://www.postgresql.org/download/)
+- ✅ **Redis** (for background tasks) - [Download Redis](https://redis.io/download/)
+- ✅ **Git** - [Download Git](https://git-scm.com/downloads/)
+
+### Step 2: Clone & Setup
 
 ```bash
+# 1. Clone the repository
+git clone https://github.com/9046balaji/Pdf-Tools.git
+cd Pdf-Tools
+
+# 2. Create a virtual environment
+python -m venv venv
+
+# 3. Activate the virtual environment
+# On Windows:
+venv\Scripts\activate
+# On macOS/Linux:
+source venv/bin/activate
+
+# 4. Install dependencies
 pip install -r requirements.txt
 ```
 
-**Main packages:**
-- Flask - Web framework
-- SQLAlchemy - Database ORM
-- PyMuPDF - PDF processing
-- pypdf - PDF manipulation
-- Celery - Background tasks
-- Redis - Task queue
+### Step 3: Configure Environment
+
+Create a `.env` file in the project root:
+
+```env
+# Required Settings
+SECRET_KEY=your-super-secret-key-change-this-in-production
+
+# Database Configuration
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=postgres
+DB_PASSWORD=your_password
+DB_NAME=pdf_tools
+
+# File Settings
+UPLOAD_FOLDER=uploads
+PROCESSED_FOLDER=processed
+MAX_CONTENT_LENGTH=1073741824
+
+# Redis (for background tasks)
+REDIS_URL=redis://localhost:6379/0
+```
+
+### Step 4: Initialize Database
+
+```bash
+python
+>>> from app import create_app
+>>> from database.db import db
+>>> app = create_app()
+>>> with app.app_context():
+...     db.create_all()
+>>> exit()
+```
+
+### Step 5: Run the Application
+
+```bash
+python run.py
+```
+
+🎉 **Done!** Open your browser and go to: **http://localhost:5000**
 
 ---
 
-## 📁 Project Structure
+## 📦 Installation
 
+### Detailed Installation Guide
+
+#### System Requirements
+
+| Component | Minimum | Recommended |
+|-----------|---------|-------------|
+| **Python** | 3.10 | 3.11+ |
+| **PostgreSQL** | 13 | 15+ |
+| **RAM** | 2 GB | 4 GB+ |
+| **Disk Space** | 500 MB | 2 GB+ |
+| **OS** | Windows 10, macOS 10.15, Ubuntu 20.04 | Latest versions |
+
+#### Optional Tools (for full functionality)
+
+| Tool | Purpose | Download |
+|------|---------|----------|
+| **Tesseract** | OCR functionality | [Installation Guide](https://tesseract-ocr.github.io/tessdoc/Installation.html) |
+| **Poppler** | PDF to image conversion | [Download](https://poppler.freedesktop.org/) |
+| **Ghostscript** | Advanced PDF compression | [Download](https://ghostscript.com/releases/gsdnld.html) |
+| **Pandoc** | Document format conversion | [Download](https://pandoc.org/installing.html) |
+| **LibreOffice** | Office document conversion | [Download](https://www.libreoffice.org/download/) |
+
+#### Installing on Windows
+
+```powershell
+# 1. Install Python from python.org (check "Add to PATH")
+
+# 2. Clone and setup
+git clone https://github.com/9046balaji/Pdf-Tools.git
+cd Pdf-Tools
+
+# 3. Create virtual environment
+python -m venv venv
+.\venv\Scripts\Activate
+
+# 4. Install dependencies
+pip install -r requirements.txt
+
+# 5. Run application
+python run.py
 ```
-PDF-Tool/
-│
-├── app.py                          # Main Flask application
-├── api.py                          # REST API endpoints
-├── config.py                       # Configuration settings
-├── run.py                          # Entry point to start app
-├── requirements.txt                # Python dependencies
-│
-├── common/                         # Shared utilities
-│   ├── blob_storage.py            # Database file storage
-│   ├── conversion_qa.py           # Quality assurance
-│   ├── dependency_checker.py      # Check dependencies
-│   ├── error_recovery.py          # Error handling
-│   ├── exceptions.py              # Custom exceptions
-│   ├── file_processing.py         # File operations
-│   ├── file_validation.py         # Validation logic
-│   ├── health_check.py            # System health
-│   ├── model_validation.py        # Database validation
-│   ├── progress.py                # Progress tracking
-│   ├── subprocess_utils.py        # Subprocess handling
-│   └── upload_handler.py          # Upload management
-│
-├── Feature/                        # Application features
-│   ├── admin_features.py          # Admin operations
-│   ├── authentication_features.py # User auth
-│   ├── conversion_features.py     # Conversion logic
-│   ├── file_management_features.py
-│   ├── dashboard_features.py      # Dashboard UI
-│   ├── error_handling.py          # Error handlers
-│   └── feature_manager.py         # Feature management
-│
-├── pdf_modules/                    # PDF operations
-│   ├── pdf_base.py                # Base PDF class
-│   ├── pdf_convert.py             # Conversion operations
-│   ├── pdf_merge_split.py         # Merge and split
-│   ├── pdf_compress.py            # Compression
-│   ├── pdf_security.py            # Password protection
-│   ├── pdf_validation.py          # PDF validation
-│   ├── pdf_transform.py           # Transform operations
-│   ├── pdf_edit.py                # Edit operations
-│   ├── pdf_repair.py              # Repair PDFs
-│   └── ... (more modules)
-│
-├── database/                       # Database models
-│   ├── models_user.py             # User model
-│   ├── models_file.py             # File model
-│   ├── models_tracking.py         # Tracking model
-│   ├── db.py                      # Database setup
-│   └── pdf_tool_project.db        # Database file
-│
-├── static/                         # Frontend assets
-│   ├── css/                       # Stylesheets
-│   ├── js/                        # JavaScript files
-│   ├── images/                    # Images
-│   └── index.html                 # Main HTML
-│
-├── templates/                      # HTML templates
-│   ├── base.html                  # Base template
-│   ├── index.html                 # Home page
-│   ├── dashboard.html             # User dashboard
-│   └── ...
-│
-├── uploads/                        # ⚠️ User uploaded files (not committed)
-├── processed/                      # ⚠️ Output files (not committed)
-├── .env.example                   # Example config (safe to commit)
-├── .env                           # ⚠️ Your config (NOT committed)
-├── .gitignore                     # Git ignore rules
-├── README.md                      # This file
-├── README_SETUP.md                # Detailed setup guide
-└── LICENSE                        # MIT License
+
+#### Installing on macOS
+
+```bash
+# 1. Install Homebrew (if not installed)
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+# 2. Install Python and dependencies
+brew install python@3.11 postgresql redis
+
+# 3. Clone and setup
+git clone https://github.com/9046balaji/Pdf-Tools.git
+cd Pdf-Tools
+
+# 4. Create virtual environment
+python3 -m venv venv
+source venv/bin/activate
+
+# 5. Install dependencies
+pip install -r requirements.txt
+
+# 6. Run application
+python run.py
+```
+
+#### Installing on Ubuntu/Debian
+
+```bash
+# 1. Install system dependencies
+sudo apt update
+sudo apt install python3.11 python3.11-venv python3-pip postgresql redis-server
+
+# 2. Clone and setup
+git clone https://github.com/9046balaji/Pdf-Tools.git
+cd Pdf-Tools
+
+# 3. Create virtual environment
+python3.11 -m venv venv
+source venv/bin/activate
+
+# 4. Install dependencies
+pip install -r requirements.txt
+
+# 5. Run application
+python run.py
 ```
 
 ---
 
-## 💻 Usage
+## 💻 How to Use
 
-### Web Interface
+### 🌐 Web Interface (Easiest Method)
 
-1. Open http://localhost:5000 in your browser
-2. Choose your PDF operation from the menu
-3. Upload your PDF file
-4. Configure settings (if needed)
-5. Click "Process" button
-6. Download the result
+1. **Start the application**: Run `python run.py`
+2. **Open your browser**: Go to `http://localhost:5000`
+3. **Choose an operation**: Click on what you want to do (Convert, Merge, Split, etc.)
+4. **Upload your file(s)**: Drag and drop or click to select files
+5. **Configure options**: Adjust settings if needed
+6. **Process**: Click the action button
+7. **Download**: Save your processed file
 
-### Command Line (Python Script)
+### 🐍 Python Script (For Developers)
 
 ```python
-from pdf_modules.pdf_convert import PDFConverter
+# Example: Convert PDF to Word
+from pdf_modules.pdf_word_conversion import PDFWordConversionMixin
 
-# Convert PDF to Word
+class PDFConverter(PDFWordConversionMixin):
+    pass
+
 converter = PDFConverter()
-converter.pdf_to_word(
+result = converter.pdf_to_docx(
     input_path="document.pdf",
     output_path="document.docx"
 )
-print("Conversion complete!")
+print(f"Conversion successful: {result}")
 ```
 
-### REST API (For Developers)
+```python
+# Example: Merge multiple PDFs
+from pdf_modules.pdf_edit import PDFEditMixin
 
-**Convert PDF to Word:**
+class PDFEditor(PDFEditMixin):
+    pass
+
+editor = PDFEditor()
+result = editor.merge_pdfs(
+    pdf_files=["file1.pdf", "file2.pdf", "file3.pdf"],
+    output_path="merged_document.pdf"
+)
+print(f"Merged {result.files_merged} files into {result.output_path}")
+```
+
+```python
+# Example: Add password protection
+from pdf_modules.pdf_security import PDFSecurityMixin
+
+class PDFSecurity(PDFSecurityMixin):
+    pass
+
+security = PDFSecurity()
+security.protect_pdf(
+    input_path="document.pdf",
+    output_path="protected_document.pdf",
+    password="your-secure-password"
+)
+print("PDF protected successfully!")
+```
+
+### 🔌 REST API (For Integration)
+
+The application provides a full REST API for integration with other systems.
+
+**Base URL**: `http://localhost:5000/api`
+
+#### Convert PDF to Word
 ```bash
 curl -X POST http://localhost:5000/api/pdf/convert-to-word \
-  -F "file=@input.pdf" \
+  -F "file=@document.pdf" \
   -H "Content-Type: multipart/form-data"
 ```
 
-**Merge PDFs:**
+#### Merge Multiple PDFs
 ```bash
 curl -X POST http://localhost:5000/api/pdf/merge \
   -F "files=@file1.pdf" \
-  -F "files=@file2.pdf"
+  -F "files=@file2.pdf" \
+  -F "files=@file3.pdf"
 ```
 
-See [API Documentation](#-api-documentation) for more endpoints.
+#### Add Password Protection
+```bash
+curl -X POST http://localhost:5000/api/pdf/protect \
+  -F "file=@document.pdf" \
+  -F "password=your-secure-password"
+```
+
+#### Compress PDF
+```bash
+curl -X POST http://localhost:5000/api/pdf/compress \
+  -F "file=@large_document.pdf" \
+  -F "quality=balanced"
+```
 
 ---
 
-## 🔌 API Documentation
+## 📚 API Documentation
 
-### Available Endpoints
+### Interactive API Documentation
+
+Once the application is running, access the interactive API documentation:
+
+- **Swagger UI**: http://localhost:5000/docs
+- **ReDoc**: http://localhost:5000/redoc
+- **OpenAPI JSON**: http://localhost:5000/openapi.json
+
+### API Endpoints Overview
 
 #### Conversion Endpoints
-- `POST /api/pdf/convert-to-word` - Convert to Word (DOCX)
-- `POST /api/pdf/convert-to-excel` - Convert to Excel (XLSX)
-- `POST /api/pdf/convert-to-pptx` - Convert to PowerPoint
-- `POST /api/pdf/convert-to-html` - Convert to HTML
-- `POST /api/pdf/convert-to-text` - Extract text
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/pdf/convert-to-word` | Convert PDF to Word (DOCX) |
+| POST | `/api/pdf/convert-to-excel` | Convert PDF to Excel (XLSX) |
+| POST | `/api/pdf/convert-to-pptx` | Convert PDF to PowerPoint |
+| POST | `/api/pdf/convert-to-html` | Convert PDF to HTML |
+| POST | `/api/pdf/convert-to-text` | Extract text from PDF |
+| POST | `/api/pdf/convert-to-images` | Convert PDF to images |
 
 #### Processing Endpoints
-- `POST /api/pdf/merge` - Merge multiple PDFs
-- `POST /api/pdf/split` - Split PDF into pages
-- `POST /api/pdf/compress` - Compress PDF file
-- `POST /api/pdf/rotate` - Rotate pages
-- `GET /api/pdf/extract-images` - Extract images
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/pdf/merge` | Merge multiple PDFs |
+| POST | `/api/pdf/split` | Split PDF into pages |
+| POST | `/api/pdf/compress` | Compress PDF file |
+| POST | `/api/pdf/rotate` | Rotate PDF pages |
+| GET | `/api/pdf/extract-images` | Extract images from PDF |
+| POST | `/api/pdf/extract-pages` | Extract specific pages |
 
 #### Security Endpoints
-- `POST /api/pdf/protect` - Add password protection
-- `POST /api/pdf/encrypt` - Encrypt file
-- `POST /api/pdf/watermark` - Add watermark
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/pdf/protect` | Add password protection |
+| POST | `/api/pdf/unlock` | Remove password (with auth) |
+| POST | `/api/pdf/watermark` | Add watermark |
+| POST | `/api/pdf/sign` | Add signature stamp |
 
-#### Status Endpoints
-- `GET /tasks/{task_id}` - Get task status
-- `GET /tasks/{task_id}/result` - Get task result
+#### Task Management
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/tasks/{task_id}` | Get task status |
+| GET | `/tasks/{task_id}/result` | Get task result |
+| GET | `/health` | Health check |
 
 ### Response Format
 
@@ -295,11 +407,12 @@ See [API Documentation](#-api-documentation) for more endpoints.
 ```json
 {
   "status": "success",
-  "message": "Operation completed",
+  "message": "Operation completed successfully",
   "task_id": "conv_abc123def456",
   "result": {
     "output_file": "output.docx",
-    "file_size": 1024000
+    "file_size": 1024000,
+    "pages_processed": 10
   }
 }
 ```
@@ -309,8 +422,77 @@ See [API Documentation](#-api-documentation) for more endpoints.
 {
   "status": "error",
   "message": "Invalid PDF file",
-  "error_code": "INVALID_PDF"
+  "error_code": "INVALID_PDF",
+  "details": {
+    "reason": "File is corrupted or not a valid PDF"
+  }
 }
+```
+
+---
+
+## 📁 Project Structure
+
+```
+Pdf-Tools/
+│
+├── 🚀 Entry Points
+│   ├── run.py                      # Application entry point
+│   ├── app.py                      # Flask application factory
+│   └── api.py                      # FastAPI endpoints
+│
+├── ⚙️ Configuration
+│   ├── config.py                   # Application settings
+│   ├── .env                        # Environment variables (create this)
+│   └── .env.example                # Example configuration
+│
+├── 📚 Core PDF Modules
+│   └── pdf_modules/
+│       ├── pdf_base.py             # Base PDF operations
+│       ├── pdf_convert.py          # Format conversions
+│       ├── pdf_edit.py             # Merge, split, extract
+│       ├── pdf_transform.py        # Rotate, compress
+│       ├── pdf_security.py         # Passwords, watermarks
+│       ├── pdf_validation.py       # File validation
+│       ├── pdf_repair.py           # Fix corrupted PDFs
+│       └── ...                     # More specialized modules
+│
+├── 🎯 Features
+│   └── Feature/
+│       ├── admin_features.py       # Admin operations
+│       ├── authentication_features.py  # User login/logout
+│       ├── conversion_features.py  # Conversion routes
+│       ├── file_management_features.py # File handling
+│       └── feature_manager.py      # Feature orchestration
+│
+├── 🔧 Utilities
+│   └── common/
+│       ├── file_validation.py      # File checks
+│       ├── error_recovery.py       # Error handling
+│       ├── health_check.py         # System monitoring
+│       ├── progress.py             # Progress tracking
+│       └── upload_handler.py       # Upload management
+│
+├── 🗄️ Database
+│   └── database/
+│       ├── db.py                   # Database connection
+│       └── models.py               # Data models
+│
+├── 🎨 Frontend
+│   ├── static/                     # CSS, JavaScript, images
+│   └── templates/                  # HTML templates
+│
+├── 📂 File Storage
+│   ├── uploads/                    # Uploaded files (auto-created)
+│   └── processed/                  # Output files (auto-created)
+│
+├── 🧪 Tests
+│   └── tests/                      # Test files
+│
+└── 📋 Documentation
+    ├── README.md                   # This file
+    ├── LICENSE                     # MIT License
+    └── requirements.txt            # Python dependencies
 ```
 
 ---
@@ -319,258 +501,274 @@ See [API Documentation](#-api-documentation) for more endpoints.
 
 ### Environment Variables
 
-Create `.env` file from `.env.example`:
+Create a `.env` file in the project root with these settings:
 
-```bash
-cp .env.example .env
-```
+#### Required Settings
 
-### Key Settings
+```env
+# Security - CHANGE THIS IN PRODUCTION!
+SECRET_KEY=your-very-long-random-secret-key-at-least-32-characters
 
-**Flask Settings:**
-```
-SECRET_KEY=your-secret-key-here
-FLASK_ENV=development
-FLASK_DEBUG=1
-```
-
-**Database:**
-```
-DATABASE_URL=mysql+pymysql://root:password@localhost:3307/pdf_tool_project
+# Database Connection
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=postgres
+DB_PASSWORD=your_database_password
+DB_NAME=pdf_tools
 ```
 
-**File Storage:**
-```
-UPLOAD_FOLDER=uploads
-PROCESSED_FOLDER=processed
-MAX_CONTENT_LENGTH=1073741824  # 1GB
-```
+#### Optional Settings
 
-**Redis (for background tasks):**
-```
+```env
+# Application Mode
+FLASK_ENV=development          # Use 'production' for live deployments
+FLASK_DEBUG=1                  # Set to 0 in production
+
+# File Handling
+UPLOAD_FOLDER=uploads          # Where uploads are stored
+PROCESSED_FOLDER=processed     # Where output files are saved
+MAX_CONTENT_LENGTH=1073741824  # Max file size (1GB default)
+
+# Redis (for background tasks)
 REDIS_URL=redis://localhost:6379/0
 CELERY_BROKER_URL=redis://localhost:6379/0
-```
 
-**Email (for notifications):**
-```
+# Email Notifications (optional)
 MAIL_SERVER=smtp.gmail.com
 MAIL_PORT=587
+MAIL_USE_TLS=True
 MAIL_USERNAME=your-email@gmail.com
-MAIL_PASSWORD=your-password
+MAIL_PASSWORD=your-app-password
+
+# Session Settings
+SESSION_COOKIE_SECURE=True     # Enable in production with HTTPS
 ```
 
----
+### Running with Background Tasks (Celery)
 
-## 🔒 Security
+For better performance with large files, enable background processing:
 
-### Important Security Notes
+```bash
+# Terminal 1: Start Redis (if not running)
+redis-server
 
-#### ⚠️ NEVER commit `.env` file to Git!
+# Terminal 2: Start Celery worker
+celery -A tasks worker --loglevel=info
 
-The `.env` file contains your personal credentials and secrets. Always:
-
-✅ **DO:**
-- Keep `.env` only on your computer
-- Use `.env.example` as template
-- Change default passwords
-- Use strong `SECRET_KEY` in production
-
-❌ **DON'T:**
-- Commit `.env` to Git/GitHub
-- Share `.env` file
-- Use weak passwords
-- Leave debug mode on in production
-
-### Password Protection
-
-The application uses industry-standard encryption:
-- User passwords: bcrypt hashing
-- PDF passwords: AES-256 encryption
-- API tokens: Secure random generation
-
-### File Security
-
-- Uploaded files stored securely
-- Automatic cleanup of old files
-- Virus/malware scanning (if enabled)
-- Access control by user
+# Terminal 3: Run the application
+python run.py
+```
 
 ---
 
 ## 🐛 Troubleshooting
 
-### Common Issues
+### Common Issues and Solutions
 
-#### Issue: "ModuleNotFoundError"
-```
-Error: No module named 'flask'
-```
-**Solution:**
+#### ❌ "ModuleNotFoundError: No module named 'X'"
+
+**Problem**: A required Python package is missing.
+
+**Solution**:
 ```bash
-# Activate virtual environment
-source pdf_tool_env/bin/activate  # On Windows: pdf_tool_env\Scripts\activate
+# Make sure virtual environment is activated
+# Windows:
+venv\Scripts\activate
+# macOS/Linux:
+source venv/bin/activate
 
-# Install requirements
+# Install all dependencies
 pip install -r requirements.txt
 ```
 
-#### Issue: "MySQL Connection Error"
-```
-Error: Can't connect to MySQL server
-```
-**Solution:**
-1. Check MySQL is running
-2. Verify connection in `.env` file
-3. Check username/password
-4. Verify port (default: 3306 or 3307)
+#### ❌ "Cannot connect to database"
 
-#### Issue: "Port 5000 already in use"
+**Problem**: PostgreSQL is not running or credentials are wrong.
+
+**Solution**:
+1. Check PostgreSQL is running:
+   ```bash
+   # Windows
+   pg_isready
+   
+   # macOS/Linux
+   sudo systemctl status postgresql
+   ```
+2. Verify your `.env` file has correct credentials
+3. Make sure the database exists:
+   ```bash
+   psql -U postgres -c "CREATE DATABASE pdf_tools;"
+   ```
+
+#### ❌ "Port 5000 already in use"
+
+**Problem**: Another application is using port 5000.
+
+**Solution**: Change the port in your `.env` file:
+```env
+FLASK_PORT=5001
 ```
-Error: Address already in use
-```
-**Solution:**
-Change port in `run.py`:
-```python
-if __name__ == '__main__':
-    app.run(debug=True, port=5001)
+Or run with a different port:
+```bash
+python run.py --port 5001
 ```
 
-#### Issue: "File too large"
-```
-Error: 413 Request Entity Too Large
-```
-**Solution:**
-Increase limit in `.env`:
-```
+#### ❌ "File too large" (413 Error)
+
+**Problem**: The uploaded file exceeds the size limit.
+
+**Solution**: Increase the limit in `.env`:
+```env
 MAX_CONTENT_LENGTH=2147483648  # 2GB
 ```
 
-#### Issue: "PDF Conversion Failed"
-```
-Error: Conversion process failed
-```
-**Solution:**
-1. Check file is valid PDF
-2. Check disk space
-3. Check file permissions
-4. View logs for details
+#### ❌ "PDF conversion failed"
 
-### Viewing Logs
+**Problem**: The PDF file might be corrupted or protected.
 
+**Solution**:
+1. Check if the PDF opens in a regular PDF viewer
+2. Try the repair function first
+3. Check if the PDF is password-protected
+4. Look at the logs for detailed error messages:
+   ```bash
+   # View application logs
+   cat logs/app.log
+   ```
+
+#### ❌ "OCR not working"
+
+**Problem**: Tesseract OCR is not installed.
+
+**Solution**: Install Tesseract:
 ```bash
-# Check Flask logs
-tail -f logs/app.log
+# Windows (using Chocolatey)
+choco install tesseract
 
-# Check Celery logs
-tail -f logs/celery.log
+# macOS
+brew install tesseract
+
+# Ubuntu/Debian
+sudo apt install tesseract-ocr
 ```
+
+### Getting More Help
+
+1. **Check the logs**: Look in the `logs/` folder for detailed error messages
+2. **Enable debug mode**: Set `FLASK_DEBUG=1` in your `.env` file
+3. **Search issues**: Check [GitHub Issues](https://github.com/9046balaji/Pdf-Tools/issues)
+4. **Create an issue**: If you can't find a solution, create a new issue with:
+   - Your operating system
+   - Python version (`python --version`)
+   - Complete error message
+   - Steps to reproduce
 
 ---
 
 ## 🤝 Contributing
 
-We welcome contributions! Here's how to help:
+We welcome contributions! Here's how you can help:
 
-### Before Starting
-1. Fork the repository
-2. Create a new branch: `git checkout -b feature/your-feature`
-3. Make your changes
-4. Test thoroughly
+### How to Contribute
 
-### Submitting Changes
-1. Commit: `git commit -m "Description of changes"`
-2. Push: `git push origin feature/your-feature`
-3. Create Pull Request on GitHub
+1. **Fork the repository** on GitHub
+2. **Clone your fork**:
+   ```bash
+   git clone https://github.com/your-username/Pdf-Tools.git
+   ```
+3. **Create a branch** for your feature:
+   ```bash
+   git checkout -b feature/your-amazing-feature
+   ```
+4. **Make your changes** and test them
+5. **Commit your changes**:
+   ```bash
+   git commit -m "Add: Your feature description"
+   ```
+6. **Push to your fork**:
+   ```bash
+   git push origin feature/your-amazing-feature
+   ```
+7. **Create a Pull Request** on GitHub
 
-### Guidelines
-- Follow PEP 8 style guide
-- Add comments to complex code
-- Test your changes
-- Don't commit `.env` file
-- Don't commit credentials
+### Coding Guidelines
+
+- Follow [PEP 8](https://pep8.org/) style guide for Python
+- Add docstrings to functions and classes
+- Write meaningful commit messages
+- Add tests for new features
+- Update documentation as needed
+
+### What You Can Contribute
+
+- 🐛 Bug fixes
+- ✨ New features
+- 📚 Documentation improvements
+- 🧪 Tests
+- 🌍 Translations
+- 💡 Ideas and suggestions
 
 ---
 
 ## 📝 License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE) file for details.
+This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+
+```
+MIT License
+
+Copyright (c) 2025 PDF Tools
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software...
+```
 
 ---
 
-## 📧 Support & Contact
+## 🙏 Acknowledgments
 
-### Getting Help
-
-1. **Check Documentation**
-   - Read [README_SETUP.md](README_SETUP.md) for setup help
-   - Check API documentation at `/docs` endpoint
-   - Review code comments in source files
-
-2. **Search Issues**
-   - Visit GitHub Issues page
-   - Search for your problem
-   - Read solutions from others
-
-3. **Create an Issue**
-   - Click "New Issue"
-   - Describe your problem clearly
-   - Include error messages
-   - Provide steps to reproduce
-
-4. **Contact**
-   - Email: support@example.com
-   - Issues: GitHub Issues
-   - Discussions: GitHub Discussions
+Special thanks to:
+- All the contributors who help improve this project
+- The open-source community for the amazing libraries used
+- Everyone who reports bugs and suggests features
 
 ---
 
-## 🎯 Roadmap
+## 📊 Technologies Used
 
-### Upcoming Features
-- [ ] Cloud storage integration (Google Drive, Dropbox)
-- [ ] Advanced OCR capabilities
-- [ ] AI-powered document analysis
-- [ ] Batch processing UI improvements
-- [ ] Mobile app
-- [ ] Docker support
-- [ ] CI/CD pipeline
-
-### Planned Improvements
-- [ ] Better error messages
-- [ ] Performance optimization
-- [ ] More file format support
-- [ ] Enhanced security features
+| Category | Technologies |
+|----------|-------------|
+| **Backend** | Python 3.10+, Flask, FastAPI |
+| **Database** | PostgreSQL, SQLAlchemy |
+| **Task Queue** | Celery, Redis |
+| **PDF Processing** | PyMuPDF, pypdf, pikepdf, reportlab |
+| **Conversion** | pdf2docx, python-docx, python-pptx, openpyxl |
+| **OCR** | Tesseract, ocrmypdf |
+| **Monitoring** | OpenTelemetry, Prometheus |
 
 ---
 
-## 📊 Project Stats
+## 📈 Roadmap
 
-- **Language:** Python 3.10+
-- **Database:** MySQL
-- **Web Framework:** Flask
-- **Frontend:** HTML/CSS/JavaScript
-- **License:** MIT
-- **Status:** Active Development
-
----
-
-## 🎉 Acknowledgments
-
-Thanks to all contributors and users who help improve this project!
+### Planned Features
+- [ ] 🐳 Docker support
+- [ ] ☁️ Cloud storage integration (AWS S3, Google Cloud)
+- [ ] 🤖 AI-powered document analysis
+- [ ] 📱 Mobile-friendly interface
+- [ ] 🔄 Real-time collaboration
+- [ ] 📧 Email integration
 
 ---
+
+<div align="center">
 
 **Made with ❤️ for PDF lovers worldwide**
 
-**Last Updated:** October 25, 2025
+[⭐ Star this repo](https://github.com/9046balaji/Pdf-Tools) | [🐛 Report Bug](https://github.com/9046balaji/Pdf-Tools/issues) | [💡 Request Feature](https://github.com/9046balaji/Pdf-Tools/issues)
 
----
+**Last Updated:** January 2026
 
-## Quick Links
-
-- 🏠 [Home](README.md)
-- 📖 [Setup Guide](README_SETUP.md)
-- 🐛 [Report Issues](https://github.com/yourusername/PDF-Tool/issues)
-- ⭐ [Star on GitHub](https://github.com/yourusername/PDF-Tool)
-- 💬 [Discussions](https://github.com/yourusername/PDF-Tool/discussions)
+</div>
