@@ -381,3 +381,344 @@ class PDFConvertMixin(PDFValidationMixin):
             output_file
         )
         return output_path
+
+    # --- PDF to Image Conversion ---
+    
+    @with_error_handling
+    def pdf_to_jpg(
+        self, 
+        input_path: StrOrPath, 
+        output_dir: StrOrPath, 
+        dpi: int = 150,
+        pages: Optional[str] = None,
+        output_format: str = 'jpg'
+    ) -> dict:
+        """
+        Convert PDF pages to JPG/PNG images.
+        
+        Uses pdf2image (Poppler) for high-quality rendering.
+        
+        Args:
+            input_path: Path to the input PDF file
+            output_dir: Directory to save output images
+            dpi: Image resolution (default 150, higher = better quality but larger files)
+            pages: Page specification (e.g., "1,3,5-7" or None for all pages)
+            output_format: Output format ('jpg' or 'png')
+        
+        Returns:
+            dict with success status, output files, and any errors
+        
+        Example:
+            result = processor.pdf_to_jpg('document.pdf', './images/', dpi=300)
+        """
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        try:
+            from pdf2image import convert_from_path
+            from pdf2image.exceptions import PDFInfoNotInstalledError, PDFPageCountError
+        except ImportError:
+            return {
+                'success': False,
+                'error': 'pdf2image not installed. Run: pip install pdf2image',
+                'output_files': [],
+                'method': 'pdf2image'
+            }
+        
+        input_p = Path(input_path)
+        output_d = Path(output_dir)
+        
+        # Validate input
+        if not input_p.exists():
+            return {
+                'success': False,
+                'error': f'Input file not found: {input_path}',
+                'output_files': [],
+                'method': 'pdf2image'
+            }
+        
+        if not input_p.suffix.lower() == '.pdf':
+            return {
+                'success': False,
+                'error': 'Input must be a PDF file',
+                'output_files': [],
+                'method': 'pdf2image'
+            }
+        
+        # Create output directory
+        output_d.mkdir(parents=True, exist_ok=True)
+        
+        # Parse pages specification
+        page_list = None
+        if pages:
+            page_list = self._parse_page_range(pages)
+        
+        try:
+            # Convert PDF to images
+            logger.info(f"Converting PDF to {output_format.upper()} at {dpi} DPI")
+            
+            if page_list:
+                # Convert specific pages
+                images = []
+                for page_num in page_list:
+                    try:
+                        page_images = convert_from_path(
+                            str(input_p),
+                            dpi=dpi,
+                            first_page=page_num,
+                            last_page=page_num,
+                            fmt=output_format,
+                            thread_count=2
+                        )
+                        images.extend([(page_num, img) for img in page_images])
+                    except Exception as e:
+                        logger.warning(f"Failed to convert page {page_num}: {e}")
+            else:
+                # Convert all pages
+                raw_images = convert_from_path(
+                    str(input_p),
+                    dpi=dpi,
+                    fmt=output_format,
+                    thread_count=2
+                )
+                images = [(i + 1, img) for i, img in enumerate(raw_images)]
+            
+            # Save images
+            output_files = []
+            base_name = input_p.stem
+            
+            for page_num, image in images:
+                output_filename = f"{base_name}_page_{page_num}.{output_format}"
+                output_path = output_d / output_filename
+                
+                if output_format.lower() in ['jpg', 'jpeg']:
+                    image.save(str(output_path), 'JPEG', quality=95)
+                else:
+                    image.save(str(output_path), 'PNG')
+                
+                output_files.append(str(output_path))
+                logger.info(f"Saved page {page_num} to {output_path}")
+            
+            return {
+                'success': True,
+                'output_files': output_files,
+                'pages_converted': len(output_files),
+                'dpi': dpi,
+                'format': output_format,
+                'method': 'pdf2image'
+            }
+        
+        except PDFInfoNotInstalledError:
+            return {
+                'success': False,
+                'error': 'Poppler not installed. Please install Poppler: https://poppler.freedesktop.org/',
+                'output_files': [],
+                'method': 'pdf2image'
+            }
+        except PDFPageCountError as e:
+            return {
+                'success': False,
+                'error': f'Failed to read PDF page count: {e}',
+                'output_files': [],
+                'method': 'pdf2image'
+            }
+        except Exception as e:
+            logger.error(f"PDF to {output_format.upper()} conversion failed: {e}", exc_info=True)
+            return {
+                'success': False,
+                'error': str(e),
+                'output_files': [],
+                'method': 'pdf2image'
+            }
+    
+    def _parse_page_range(self, pages_str: str) -> List[int]:
+        """
+        Parse a page range string like "1,3,5-7" into a list of page numbers.
+        
+        Args:
+            pages_str: String like "1,3,5-7" or "1-10"
+        
+        Returns:
+            List of page numbers (1-indexed)
+        """
+        pages = []
+        parts = pages_str.replace(' ', '').split(',')
+        
+        for part in parts:
+            if '-' in part:
+                try:
+                    start, end = part.split('-', 1)
+                    start_num = int(start)
+                    end_num = int(end)
+                    pages.extend(range(start_num, end_num + 1))
+                except ValueError:
+                    continue
+            else:
+                try:
+                    pages.append(int(part))
+                except ValueError:
+                    continue
+        
+        return sorted(set(pages))  # Remove duplicates and sort
+    
+    @with_error_handling
+    async def async_pdf_to_jpg(
+        self, 
+        input_path: StrOrPath, 
+        output_dir: StrOrPath, 
+        dpi: int = 150,
+        pages: Optional[str] = None,
+        output_format: str = 'jpg'
+    ) -> dict:
+        """
+        Asynchronously convert PDF pages to JPG images.
+        """
+        return await asyncio.to_thread(
+            self.pdf_to_jpg,
+            input_path,
+            output_dir,
+            dpi,
+            pages,
+            output_format
+        )
+
+    @with_error_handling
+    def py_to_pdf(
+        self,
+        input_file: StrOrPath,
+        output_file: Optional[StrOrPath] = None,
+        style: str = 'monokai',
+        **kwargs
+    ) -> dict:
+        """
+        Convert a Python script to PDF with syntax highlighting.
+        
+        Args:
+            input_file: Path to the input .py file
+            output_file: Path to the output .pdf file (optional)
+            style: Pygments style for syntax highlighting (default: monokai)
+            **kwargs: Additional parameters
+            
+        Returns:
+            Dict with success status and output path
+        """
+        try:
+            from pygments import highlight
+            from pygments.lexers import PythonLexer
+            from pygments.formatters import HtmlFormatter
+        except ImportError:
+            return {
+                'success': False,
+                'error': 'pygments is not installed. Please run pip install pygments'
+            }
+        
+        try:
+            from weasyprint import HTML
+        except ImportError:
+            return {
+                'success': False,
+                'error': 'weasyprint is not installed. Please run pip install weasyprint'
+            }
+        
+        input_path = Path(input_file)
+        if output_file:
+            output_path = Path(output_file)
+        else:
+            output_path = input_path.with_suffix('.pdf')
+        
+        # Read Python code
+        py_code = input_path.read_text(encoding='utf-8')
+        
+        # Generate HTML with syntax highlighting
+        formatter = HtmlFormatter(style=style, full=True, linenos=True)
+        html_content = highlight(py_code, PythonLexer(), formatter)
+        
+        # Convert HTML to PDF
+        try:
+            HTML(string=html_content).write_pdf(str(output_path))
+            return {
+                'success': True,
+                'output_path': str(output_path),
+                'message': f'Successfully converted {input_path.name} to PDF'
+            }
+        except Exception as e:
+            return {
+                'success': False,
+                'error': f'Failed to convert to PDF: {str(e)}'
+            }
+
+    @with_error_handling
+    def py_to_docx(
+        self,
+        input_file: StrOrPath,
+        output_file: Optional[StrOrPath] = None,
+        style: str = 'monokai',
+        **kwargs
+    ) -> dict:
+        """
+        Convert a Python script to DOCX with syntax highlighting.
+        
+        Args:
+            input_file: Path to the input .py file
+            output_file: Path to the output .docx file (optional)
+            style: Pygments style for syntax highlighting (default: monokai)
+            **kwargs: Additional parameters
+            
+        Returns:
+            Dict with success status and output path
+        """
+        try:
+            from pygments import highlight
+            from pygments.lexers import PythonLexer
+            from pygments.formatters import HtmlFormatter
+        except ImportError:
+            return {
+                'success': False,
+                'error': 'pygments is not installed. Please run pip install pygments'
+            }
+        
+        try:
+            from docx import Document
+            from docx.shared import Pt, RGBColor
+            from docx.enum.text import WD_PARAGRAPH_ALIGNMENT
+        except ImportError:
+            return {
+                'success': False,
+                'error': 'python-docx is not installed. Please run pip install python-docx'
+            }
+        
+        input_path = Path(input_file)
+        if output_file:
+            output_path = Path(output_file)
+        else:
+            output_path = input_path.with_suffix('.docx')
+        
+        # Read Python code
+        py_code = input_path.read_text(encoding='utf-8')
+        
+        # Create a new DOCX document
+        doc = Document()
+        
+        # Add title
+        title = doc.add_heading(f'Python Script: {input_path.name}', 0)
+        title.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+        
+        # Add code with monospace font
+        para = doc.add_paragraph()
+        run = para.add_run(py_code)
+        run.font.name = 'Courier New'
+        run.font.size = Pt(10)
+        
+        # Save document
+        try:
+            doc.save(str(output_path))
+            return {
+                'success': True,
+                'output_path': str(output_path),
+                'message': f'Successfully converted {input_path.name} to DOCX'
+            }
+        except Exception as e:
+            return {
+                'success': False,
+                'error': f'Failed to convert to DOCX: {str(e)}'
+            }

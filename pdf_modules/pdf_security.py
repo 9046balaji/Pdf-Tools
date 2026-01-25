@@ -281,6 +281,14 @@ class PDFSecurityMixin(PDFValidationMixin):
         Returns:
             Success message.
         """
+        import html
+        
+        # Sanitize watermark text to prevent injection and limit length
+        watermark_text = html.escape(str(watermark_text).strip())[:200]
+        
+        # Validate opacity is within range
+        opacity = max(0.0, min(1.0, float(opacity)))
+        
         # --- Caching Optimization ---
         # Cache overlays based on page size. For a 1000-page doc
         # of the same size, this creates 1 overlay, not 1000.

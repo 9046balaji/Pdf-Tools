@@ -47,6 +47,7 @@ from .pdf_excel_conversion import ExcelConversionMixin
 from .pdf_html_conversion import HTMLConversionMixin
 from .pdf_image_processing import ImageProcessingMixin
 from .pdf_workflow_operations import WorkflowOperationsMixin
+from .pdf_to_docx_conversion import PDFToDocxConversionMixin
 
 # Import exception classes for re-export
 from common.exceptions import (
@@ -65,6 +66,7 @@ class PDFProcessor(
     ExcelConversionMixin,
     PowerPointConversionMixin,
     WordConversionMixin,
+    PDFToDocxConversionMixin,
     DocumentToPDFMixin,
     PDFFormatConversionMixin,
     PDFConvertMixin,

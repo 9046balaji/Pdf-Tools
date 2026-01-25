@@ -266,11 +266,44 @@ def office_to_pdf(
         libreoffice_available = shutil.which('soffice') is not None
         pandoc_available = shutil.which('pandoc') is not None
         
-        # On Windows, try pure Python conversion first (using ReportLab), then Pandoc, then LibreOffice
+        # On Windows, try docx2pdf first for DOCX (uses Microsoft Word for perfect output)
+        if platform.system() == 'Windows' and input_p.suffix.lower() == '.docx':
+            try:
+                if progress_callback:
+                    progress_callback("Converting Word document using Microsoft Word...", 30)
+                
+                logger.info(f"Using docx2pdf (Microsoft Word) to convert DOCX to PDF")
+                
+                from docx2pdf import convert as docx2pdf_convert
+                docx2pdf_convert(str(input_p), str(output_p))
+                
+                if output_p.exists():
+                    logger.info(f"Successfully converted DOCX to PDF using Microsoft Word")
+                    if progress_callback:
+                        progress_callback("Conversion complete", 100)
+                    
+                    duration = time.time() - start_time
+                    _record_metric('duration', conversion_type, 'success', duration)
+                    
+                    return ConversionResult(
+                        success=True,
+                        output_path=str(output_p),
+                        qa={'method': 'docx2pdf', 'status': 'not_run'},
+                        method='docx2pdf',
+                        error=None,
+                        version='v4.3'
+                    )
+            except ImportError:
+                logger.warning("docx2pdf not installed, falling back to other methods")
+            except Exception as e:
+                logger.warning(f"docx2pdf failed: {e}, falling back to other methods")
+        
+        # On Windows, try ReportLab for XLSX, PPTX, or DOCX if docx2pdf failed
         # Skip ReportLab for very large files (>10MB) to avoid memory/timeout issues
         pptx_is_large = input_p.suffix.lower() == '.pptx' and input_p.stat().st_size > 10_000_000
+        docx_fallback_needed = input_p.suffix.lower() == '.docx' and not output_p.exists()
         
-        if platform.system() == 'Windows' and input_p.suffix.lower() in ('.docx', '.xlsx', '.pptx') and not pptx_is_large:
+        if platform.system() == 'Windows' and (input_p.suffix.lower() in ('.xlsx', '.pptx') or docx_fallback_needed) and not pptx_is_large:
             # Try pure Python conversion using ReportLab
             try:
                 if progress_callback:
@@ -287,23 +320,28 @@ def office_to_pdf(
                 elements = []
                 styles = getSampleStyleSheet()
                 
-                # Convert DOCX
+                # Convert DOCX (fallback when docx2pdf fails)
                 if input_p.suffix.lower() == '.docx':
                     from docx import Document
                     doc = Document(str(input_p))
                     
-                    # Extract content
+                    # Extract content with basic formatting
                     for para in doc.paragraphs:
                         if para.text.strip():
-                            elements.append(Paragraph(para.text, styles['Normal']))
+                            # Apply basic style based on paragraph style
+                            style_name = 'Normal'
+                            if para.style and para.style.name:
+                                if 'Heading' in para.style.name:
+                                    style_name = 'Heading1' if '1' in para.style.name else 'Heading2'
+                                elif 'Title' in para.style.name:
+                                    style_name = 'Title'
+                            elements.append(Paragraph(para.text, styles[style_name]))
                     
                     # Extract tables
                     for table in doc.tables:
                         data = []
                         for row in table.rows:
-                            row_data = []
-                            for cell in row.cells:
-                                row_data.append(cell.text)
+                            row_data = [cell.text for cell in row.cells]
                             data.append(row_data)
                         
                         if data:
@@ -319,6 +357,8 @@ def office_to_pdf(
                                 ('GRID', (0, 0), (-1, -1), 1, colors.black)
                             ]))
                             elements.append(pdf_table)
+                    
+                    logger.info(f"DOCX fallback: extracted {len(elements)} elements")
                 
                 # Convert XLSX
                 elif input_p.suffix.lower() == '.xlsx':
