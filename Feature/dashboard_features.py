@@ -9,6 +9,7 @@ def register_dashboard_features(app):
     # Import dependencies inside the function to avoid circular imports
     from flask import send_file, render_template, jsonify, send_from_directory
     from flask_login import login_required, current_user
+    from app import db
     import os
     
     @app.route('/')
@@ -69,7 +70,7 @@ def register_dashboard_features(app):
             
             # Get user's files
             user_files = FileRecord.query.filter_by(user_id=current_user.id).order_by(
-                FileRecord.upload_date.desc()
+                FileRecord.upload_time.desc()
             ).all()
             
             return render_template('dashboard.html', user_files=user_files)
@@ -95,7 +96,7 @@ def register_dashboard_features(app):
             
             # Get user's files
             user_files = FileRecord.query.filter_by(user_id=current_user.id).order_by(
-                FileRecord.upload_date.desc()
+                FileRecord.upload_time.desc()
             ).all()
             
             return render_template('pdf_dashboard.html', user_files=user_files)
@@ -122,6 +123,94 @@ def register_dashboard_features(app):
     def tools_specific():
         """Handle specific tool routes for SPA"""
         return render_template('tools.html')
+    
+    @app.route('/api/dashboard/stats')
+    @login_required
+    def dashboard_stats():
+        """Get dashboard statistics for the current user"""
+        from database.models import FileRecord, ProcessedFile, FileConversionRecord
+        from sqlalchemy import func
+        
+        try:
+            user_id = current_user.id
+            
+            # Count uploaded files
+            uploaded_count = FileRecord.query.filter_by(
+                user_id=user_id, 
+                is_deleted=False
+            ).count()
+            
+            # Count processed files
+            processed_count = ProcessedFile.query.filter_by(
+                user_id=user_id,
+                is_deleted=False
+            ).count()
+            
+            # Calculate total storage used (uploaded files)
+            uploaded_size = db.session.query(
+                func.coalesce(func.sum(FileRecord.file_size), 0)
+            ).filter(
+                FileRecord.user_id == user_id,
+                FileRecord.is_deleted == False
+            ).scalar() or 0
+            
+            # Calculate total storage used (processed files)
+            processed_size = db.session.query(
+                func.coalesce(func.sum(ProcessedFile.file_size), 0)
+            ).filter(
+                ProcessedFile.user_id == user_id,
+                ProcessedFile.is_deleted == False
+            ).scalar() or 0
+            
+            total_storage = uploaded_size + processed_size
+            
+            # Get recent operations (last 5)
+            recent_processed = ProcessedFile.query.filter_by(
+                user_id=user_id,
+                is_deleted=False
+            ).order_by(ProcessedFile.created_at.desc()).limit(5).all()
+            
+            recent_activity = []
+            for pf in recent_processed:
+                recent_activity.append({
+                    'id': pf.id,
+                    'filename': pf.filename,
+                    'operation': pf.processing_type or 'processed',
+                    'created_at': pf.created_at.isoformat() if pf.created_at else None,
+                    'file_size': pf.file_size
+                })
+            
+            # Get operation breakdown
+            operation_counts = db.session.query(
+                ProcessedFile.processing_type,
+                func.count(ProcessedFile.id)
+            ).filter(
+                ProcessedFile.user_id == user_id,
+                ProcessedFile.is_deleted == False
+            ).group_by(ProcessedFile.processing_type).all()
+            
+            operations_breakdown = {op_type or 'other': count for op_type, count in operation_counts}
+            
+            return jsonify({
+                'success': True,
+                'stats': {
+                    'uploaded_files': uploaded_count,
+                    'processed_files': processed_count,
+                    'total_storage_bytes': total_storage,
+                    'uploaded_storage_bytes': uploaded_size,
+                    'processed_storage_bytes': processed_size,
+                    'operations_breakdown': operations_breakdown,
+                    'recent_activity': recent_activity
+                }
+            }), 200
+            
+        except Exception as e:
+            import logging
+            logging.error(f"Error fetching dashboard stats: {e}", exc_info=True)
+            return jsonify({
+                'success': False,
+                'error': 'Failed to fetch dashboard statistics'
+            }), 500
     
     @app.route('/test-route')
     def test_route():

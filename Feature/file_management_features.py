@@ -265,62 +265,62 @@ def register_file_management_features(app):
                 response.headers['Content-Type'] = 'application/json'
                 return response, 422
             
-            # Step 6: Read file binary for blob storage (if enabled)
-            file_binary = None
-            storage_type = 'disk'
-            storage_path = filepath  # Initialize path for all cases
+            # Step 6: Compress file for storage optimization
+            from common.file_compression import compress_file_data, get_compression_stats
             
-            if app.config.get('BLOB_STORAGE_ENABLED', False):
-                try:
-                    # Read the file binary
-                    with open(filepath, 'rb') as f:
-                        file_binary = f.read()
+            original_file_size = file_info['file_size']
+            storage_path = filepath  # Initialize path for all cases
+            is_compressed = False
+            
+            # Compress file on disk for storage optimization
+            try:
+                with open(filepath, 'rb') as f:
+                    original_data = f.read()
+                
+                compressed_data = compress_file_data(original_data)
+                compressed_size = len(compressed_data)
+                
+                # Only use compression if it actually reduces size
+                if compressed_size < original_file_size:
+                    # Write compressed data back to the file
+                    with open(filepath, 'wb') as f:
+                        f.write(compressed_data)
                     
-                    # Check if file is within blob storage size limit
-                    blob_max_size = app.config.get('BLOB_STORAGE_MAX_SIZE', 100 * 1024 * 1024)
+                    is_compressed = True
+                    stats = get_compression_stats(original_file_size, compressed_size)
+                    logging.info(f"File compressed: {original_file_size} -> {compressed_size} bytes ({stats['savings_percent']:.1f}% savings)")
+                else:
+                    logging.info(f"File not compressed - no size benefit (original: {original_file_size}, compressed: {compressed_size})")
                     
-                    # SAFETY CHECK: Ensure MySQL can handle this packet size
-                    # MySQL default max_allowed_packet is only 4-16MB
-                    # To use blob storage, MySQL max_allowed_packet must be >= file_size + 1MB (for headers)
-                    # If file is > 100MB, it's definitely too large for most MySQL setups
-                    if len(file_binary) <= blob_max_size and len(file_binary) < (100 * 1024 * 1024):
-                        storage_type = 'blob'
-                        logging.info(f"File will be stored in database blob: {len(file_binary)} bytes")
-                        # Note: Do NOT delete disk file yet - only delete after successful DB commit (Step 8)
-                    else:
-                        logging.warning(f"File exceeds blob storage max size ({len(file_binary)} > {blob_max_size}), using disk storage")
-                        file_binary = None
-                        storage_type = 'disk'
-                except Exception as e:
-                    logging.warning(f"Failed to read file for blob storage: {e}, using disk storage")
-                    file_binary = None
-                    storage_type = 'disk'
+            except Exception as e:
+                logging.warning(f"File compression failed, storing uncompressed: {e}")
+                is_compressed = False
             
             # Step 7: Create database record with error handling
             try:
                 file_record = FileRecord(
                     original_filename=original_filename,
-                    stored_filename=unique_filename,
-                    file_path=storage_path,
-                    file_size=file_info['file_size'],
+                    stored_filename=unique_filename,  # Actual column name in database
+                    file_path=storage_path,  # Actual column name in database
+                    file_size=original_file_size,  # Store ORIGINAL size for user display
                     file_type=file_info['file_type'],
                     user_id=current_user.id
                 )
+                
+                # Store compression flag in metadata if the column exists
+                try:
+                    if hasattr(file_record, 'file_metadata') and file_record.file_metadata is None:
+                        file_record.file_metadata = {}
+                    if hasattr(file_record, 'file_metadata'):
+                        file_record.file_metadata = {'is_compressed': is_compressed, 'original_size': original_file_size}
+                except:
+                    pass
                 
                 db.session.add(file_record)
                 db.session.flush()  # Validate DB state before commit
                 db.session.commit()
                 
-                logging.info(f"File record created: ID={file_record.id}, size={file_info['file_size']} bytes")
-                
-                # Step 7b: Clean up temporary disk file ONLY AFTER successful DB commit for blob storage
-                if storage_type == 'blob' and os.path.exists(filepath):
-                    try:
-                        os.remove(filepath)
-                        logging.info(f"Cleaned up temporary disk file for blob storage: {filepath}")
-                    except OSError as e:
-                        logging.warning(f"Could not remove temporary disk file {filepath}: {e}")
-                        # Continue anyway - blob is safely in DB, disk file is just extra
+                logging.info(f"File record created: ID={file_record.id}, size={original_file_size} bytes, compressed={is_compressed}")
                 
             except IntegrityError as e:
                 db.session.rollback()
@@ -390,35 +390,70 @@ def register_file_management_features(app):
     def list_files():
         """List all files for the current user - both uploaded and processed"""
         # Import database models inside the function to avoid circular imports
-        from database.models import FileRecord
+        from database.models import FileRecord, ProcessedFile
         
         try:
-            # Get uploaded files (from file_records table)
-            uploaded_files = FileRecord.query.filter_by(user_id=current_user.id).order_by(
-                FileRecord.upload_time.desc()
-            ).all()
-            
             file_list = []
             
-            # Add uploaded files
+            # Get uploaded files (from file_records table)
+            # Use the actual column name 'upload_time' for ordering
+            uploaded_files = FileRecord.query.filter_by(
+                user_id=current_user.id, 
+                is_deleted=False
+            ).order_by(FileRecord.upload_time.desc()).all()
+            
+            # Add uploaded files with 'uploaded' status
             for file in uploaded_files:
                 file_list.append({
-                    'id': file.id,
+                    'id': f'upload_{file.id}',
+                    'file_id': file.id,
+                    'source': 'uploads',
                     'filename': file.original_filename,
                     'original_filename': file.original_filename,
                     'stored_filename': file.stored_filename,
                     'file_size': file.file_size,
                     'file_type': file.file_type,
-                    'upload_time': file.upload_time.isoformat() if file.upload_time else None,
+                    'upload_date': file.upload_date.isoformat() if file.upload_date else None,
                     'last_accessed': file.last_accessed.isoformat() if file.last_accessed else None,
-                    'access_count': file.access_count,
+                    'access_count': file.access_count or 0,
                     'status': 'uploaded',
-                    'file_path': file.file_path
+                    'storage_path': file.storage_path
+                })
+            
+            # Get processed files (from processed_files table)
+            processed_files = ProcessedFile.query.filter_by(
+                user_id=current_user.id,
+                is_deleted=False
+            ).order_by(ProcessedFile.created_at.desc()).all()
+            
+            # Add processed files with 'processed' status
+            for file in processed_files:
+                file_list.append({
+                    'id': f'processed_{file.id}',
+                    'file_id': file.id,
+                    'source': 'processed',
+                    'filename': file.original_filename or file.filename,
+                    'original_filename': file.original_filename or file.filename,
+                    'stored_filename': file.filename,
+                    'file_size': file.file_size,
+                    'file_type': file.file_type or 'pdf',
+                    'upload_date': file.created_at.isoformat() if file.created_at else None,
+                    'created_at': file.created_at.isoformat() if file.created_at else None,
+                    'processing_type': file.processing_type,
+                    'status': 'processed',
+                    'storage_path': file.storage_path,
+                    'has_operations': True,
+                    'operation_count': 1
                 })
             
             return jsonify({
                 'success': True,
-                'files': file_list
+                'files': file_list,
+                'counts': {
+                    'uploaded': len(uploaded_files),
+                    'processed': len(processed_files),
+                    'total': len(file_list)
+                }
             })
             
         except Exception as e:
@@ -492,28 +527,42 @@ def register_file_management_features(app):
                 except:
                     pass
                 
-                if not is_valid:
+            if not is_valid:
                     logging.warning(f"File path outside storage directories: {real_storage_path}")
                     return jsonify({'error': 'File access denied', 'error_code': 'ACCESS_DENIED'}), 403
             
-            # UPDATED: Enhanced fallback logic for blob/disk (handles failed cleanup cases)
-            if file_record.storage_type == 'blob' and file_record.file_blob:
-                # Serve from blob storage (database)
+            # Import decompression utility
+            from common.file_compression import decompress_file_data, is_compressed
+            
+            # Serve file with decompression if needed
+            if hasattr(file_record, 'storage_type') and file_record.storage_type == 'blob' and hasattr(file_record, 'file_blob') and file_record.file_blob:
+                # Serve from blob storage (database) - decompress if needed
                 logging.info(f"Serving file {file_id} from blob storage (database)")
+                file_data = decompress_file_data(file_record.file_blob)
                 return send_file(
-                    BytesIO(file_record.file_blob),
+                    BytesIO(file_data),
                     as_attachment=True,
                     download_name=file_record.original_filename,
-                    mimetype=file_record.mime_type or 'application/pdf'
+                    mimetype=getattr(file_record, 'mime_type', None) or 'application/pdf'
                 )
             elif file_record.storage_path and os.path.exists(file_record.storage_path):
-                # Fallback to disk storage
+                # Read from disk storage and decompress if needed
                 logging.info(f"Serving file {file_id} from disk storage")
+                
+                # Read file and check if compressed
+                with open(file_record.storage_path, 'rb') as f:
+                    file_data = f.read()
+                
+                # Decompress if file was compressed
+                if is_compressed(file_data):
+                    logging.info(f"Decompressing file {file_id} for download")
+                    file_data = decompress_file_data(file_data)
+                
                 return send_file(
-                    file_record.storage_path,
+                    BytesIO(file_data),
                     as_attachment=True,
                     download_name=file_record.original_filename,
-                    mimetype=file_record.mime_type or 'application/pdf'
+                    mimetype=getattr(file_record, 'mime_type', None) or 'application/pdf'
                 )
             else:
                 # Neither blob nor disk available
@@ -528,7 +577,7 @@ def register_file_management_features(app):
     @app.route('/delete/<int:file_id>', methods=['DELETE'])
     @ensure_json_response
     @login_required
-    def delete_file(file_id):
+    def delete_file_by_id(file_id):
         """Delete a file by its ID from either uploads or processed tables"""
         # UPDATED: Import both models to handle multiple tables
         try:
@@ -633,7 +682,7 @@ def register_file_management_features(app):
                 uploaded_files = FileRecord.query.filter_by(
                     user_id=current_user.id
                 ).order_by(
-                    FileRecord.upload_date.desc()
+                    FileRecord.upload_time.desc()
                 ).limit(limit).offset(offset).all()
                 
                 total = FileRecord.query.filter_by(
@@ -688,11 +737,11 @@ def register_file_management_features(app):
                 # Default: get all files
                 uploaded_files = FileRecord.query.filter_by(
                     user_id=current_user.id
-                ).order_by(FileRecord.upload_date.desc()).all()
+                ).order_by(FileRecord.upload_time.desc()).all()
                 
                 processed_files = ProcessedFile.query.filter_by(
                     user_id=current_user.id
-                ).order_by(ProcessedFile.processing_date.desc()).all()
+                ).order_by(ProcessedFile.created_at.desc()).all()
                 
                 all_files = []
                 
@@ -830,7 +879,7 @@ def register_file_management_features(app):
                 
                 # Apply ordering and pagination
                 uploaded_files = query.order_by(
-                    FileRecord.upload_date.desc()
+                    FileRecord.upload_time.desc()
                 ).limit(limit).offset(offset).all()
                 
                 for file in uploaded_files:

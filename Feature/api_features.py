@@ -817,7 +817,7 @@ def register_api_features(app):
         try:
             # Get all files for the current user
             files = FileRecord.query.filter_by(user_id=current_user.id).order_by(
-                FileRecord.upload_date.desc()
+                FileRecord.upload_time.desc()
             ).all()
             
             file_list = []
@@ -982,6 +982,7 @@ def register_api_features(app):
                 'excel_to_pdf': {'.xlsx', '.xls'},
                 'html_to_pdf': {'.html', '.htm'},
                 'pdf_to_powerpoint': {'.pdf'},
+                'pdf_to_jpg': {'.pdf'},
                 # All other operations expect PDF files
             }
             
@@ -1338,40 +1339,19 @@ def register_api_features(app):
                         download_url = f"/pdf/download/{os.path.basename(output_path)}"
                     
                     elif output_format == 'docx':
-                        # Convert to Word document using pandoc (via convert to html then docx)
-                        # Check if pandoc is available first
-                        try:
-                            import subprocess
-                            subprocess.run(['pandoc', '--version'], check=True, capture_output=True, timeout=5)
-                        except (FileNotFoundError, subprocess.CalledProcessError, Exception) as e:
-                            error_msg = "Pandoc is not installed or not accessible. Please install pandoc from https://pandoc.org"
-                            logger.error(f"Pandoc check failed: {e}")
-                            return jsonify({'error': f'DOCX conversion failed: {error_msg}', 'details': str(e)}), 400
-                        
-                        html_filename = get_processed_filename('extracted_text', files_to_process[0].filename.replace('.pdf', '.html'))
-                        html_path = os.path.join(processed_folder, html_filename)
-                        output_filename = get_processed_filename('extracted_text', files_to_process[0].filename.replace('.pdf', '.docx'))
+                        # Convert PDF to Word document with layout preservation using pdf2docx
+                        output_filename = get_processed_filename('converted', files_to_process[0].filename.replace('.pdf', '.docx'))
                         output_path = os.path.join(processed_folder, output_filename)
                         
-                        # First extract as HTML
-                        result = pdf_processor.extract_text(saved_filepaths[0], html_path, output_format='html')
-                        logger.info(f"Extract to HTML intermediate: {result}")
+                        # Use the new pdf_to_docx method for proper conversion
+                        result = pdf_processor.pdf_to_docx(saved_filepaths[0], output_path)
                         
-                        # Then convert HTML to DOCX using pandoc
-                        try:
-                            import subprocess
-                            subprocess.run(['pandoc', html_path, '-o', output_path], check=True, timeout=60)
-                            if os.path.exists(html_path):
-                                os.remove(html_path)
-                            logger.info(f"Converted HTML to DOCX: {output_path}")
-                        except subprocess.CalledProcessError as e:
-                            error_msg = f"Pandoc conversion failed: {e.stderr.decode() if e.stderr else str(e)}"
-                            logger.error(error_msg)
-                            # Clean up HTML file
-                            if os.path.exists(html_path):
-                                os.remove(html_path)
-                            return jsonify({'error': f'DOCX conversion failed', 'details': error_msg}), 400
+                        if not result.get('success'):
+                            error_msg = result.get('error', 'Unknown error during PDF to DOCX conversion')
+                            logger.error(f"PDF to DOCX conversion failed: {error_msg}")
+                            return jsonify({'error': 'DOCX conversion failed', 'details': error_msg}), 400
                         
+                        logger.info(f"PDF to DOCX conversion completed: {result}")
                         download_url = f"/pdf/download/{os.path.basename(output_path)}"
                     
                     elif output_format == 'images':
@@ -1465,6 +1445,55 @@ def register_api_features(app):
                     logger.info(f"PDF to PowerPoint conversion completed: {result}")
                     download_url = f"/pdf/download/{os.path.basename(output_path)}"
                     
+                elif operation == 'pdf_to_jpg':
+                    # Convert PDF pages to JPG images
+                    pages = request.form.get('pages', None)  # e.g., "1,3,5-7" or empty for all
+                    dpi = int(request.form.get('dpi', 150))
+                    
+                    # Create output directory for images
+                    images_dir = os.path.join(processed_folder, get_processed_filename('pdf_to_jpg', ''))
+                    os.makedirs(images_dir, exist_ok=True)
+                    
+                    result = pdf_processor.pdf_to_jpg(saved_filepaths[0], images_dir, dpi=dpi, pages=pages, output_format='jpg')
+                    logger.info(f"PDF to JPG conversion completed: {result}")
+                    
+                    if not result.get('success'):
+                        error_msg = result.get('error', 'Unknown error during PDF to JPG conversion')
+                        logger.error(f"PDF to JPG conversion failed: {error_msg}")
+                        return jsonify({'error': 'PDF to JPG conversion failed', 'details': error_msg}), 400
+                    
+                    # Check if any images were created
+                    output_files = result.get('output_files', [])
+                    if not output_files:
+                        error_msg = "No images were created from the PDF"
+                        logger.warning(error_msg)
+                        return jsonify({'error': error_msg}), 400
+                    
+                    # Create zip file with all extracted images
+                    import shutil
+                    import zipfile
+                    zip_filename = get_processed_filename('pdf_to_jpg', files_to_process[0].filename.replace('.pdf', '.zip'))
+                    zip_path = os.path.join(processed_folder, zip_filename)
+                    
+                    try:
+                        with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
+                            for image_path in output_files:
+                                if os.path.isfile(image_path):
+                                    zipf.write(image_path, arcname=os.path.basename(image_path))
+                        
+                        logger.info(f"Created zip file with {len(output_files)} images: {zip_path}")
+                        
+                        # Clean up the images directory
+                        try:
+                            shutil.rmtree(images_dir)
+                        except Exception as e:
+                            logger.warning(f"Failed to clean up images directory: {e}")
+                    except Exception as zip_error:
+                        logger.error(f"Failed to create zip file: {zip_error}")
+                        return jsonify({'error': 'Failed to create zip file', 'details': str(zip_error)}), 500
+                    
+                    download_url = f"/pdf/download/{os.path.basename(zip_path)}"
+                    
                 elif operation == 'convert_image':
                     # Convert image format
                     output_format = request.form.get('output_format', 'png').lower()
@@ -1474,6 +1503,68 @@ def register_api_features(app):
                     logger.info(f"Image format conversion completed: {result}")
                     download_url = f"/pdf/download/{os.path.basename(output_path)}"
                     
+                elif operation == 'process_workflow':
+                    # Process a sequence of PDF operations as a workflow
+                    import json
+                    operations_json = request.form.get('operations', '[]')
+                    try:
+                        operations_list = json.loads(operations_json)
+                    except json.JSONDecodeError as e:
+                        logger.error(f"Invalid JSON in workflow operations: {e}")
+                        return jsonify({'error': 'Invalid JSON in workflow operations', 'details': str(e)}), 400
+                    
+                    if not operations_list:
+                        return jsonify({'error': 'No operations provided for workflow'}), 400
+                    
+                    output_filename = get_processed_filename('workflow', files_to_process[0].filename)
+                    output_path = os.path.join(processed_folder, output_filename)
+                    
+                    result = pdf_processor.process_workflow(
+                        input_path=saved_filepaths[0],
+                        output_path=output_path,
+                        operations=operations_list
+                    )
+                    logger.info(f"Workflow processing completed: {result}")
+                    download_url = f"/pdf/download/{os.path.basename(output_path)}"
+                    
+                elif operation == 'bulk_process':
+                    # Bulk process multiple files with the same operation
+                    bulk_operation = request.form.get('bulk_operation', 'compress_pdf')
+                    
+                    # Create a unique output directory for bulk results
+                    bulk_output_dir = os.path.join(processed_folder, f"bulk_{uuid.uuid4().hex[:8]}")
+                    os.makedirs(bulk_output_dir, exist_ok=True)
+                    
+                    result = pdf_processor.bulk_process(
+                        method_name=bulk_operation,
+                        file_list=saved_filepaths,
+                        output_dir=bulk_output_dir
+                    )
+                    logger.info(f"Bulk processing completed: {result}")
+                    
+                    # Create a zip file of all bulk processed files
+                    zip_filename = f"bulk_{uuid.uuid4().hex[:8]}.zip"
+                    zip_path = os.path.join(processed_folder, zip_filename)
+                    
+                    import zipfile
+                    with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
+                        for root, dirs, files in os.walk(bulk_output_dir):
+                            for file in files:
+                                file_path = os.path.join(root, file)
+                                arcname = os.path.relpath(file_path, bulk_output_dir)
+                                zipf.write(file_path, arcname)
+                    
+                    logger.info(f"Created bulk zip file: {zip_path}")
+                    
+                    # Clean up the bulk output directory
+                    try:
+                        shutil.rmtree(bulk_output_dir)
+                    except Exception as e:
+                        logger.warning(f"Failed to clean up bulk output directory: {e}")
+                    
+                    output_path = zip_path
+                    download_url = f"/pdf/download/{os.path.basename(zip_path)}"
+                    
                 else:
                     logger.warning(f"Unknown operation: {operation}")
                     return jsonify({'error': f'Unknown operation: {operation}'}), 400
@@ -1482,7 +1573,23 @@ def register_api_features(app):
                 logger.error(f"PDF processing failed for operation {operation}: {e}", exc_info=True)
                 return jsonify({'error': f'Failed to {operation} PDF: {str(e)}'}), 500
             
-            if result and result.get('success', True):
+            # Handle different result types: string, dict, or dataclass (e.g., PDFRepairResult)
+            result_success = True
+            if isinstance(result, dict):
+                result_success = result.get('success', True)
+            elif isinstance(result, str):
+                # String results are considered successful
+                result_success = True
+            elif hasattr(result, 'success'):
+                # Handle dataclass results (e.g., PDFRepairResult)
+                result_success = result.success
+                # Check if output_path exists for dataclass results
+                if hasattr(result, 'output_path') and result.output_path:
+                    download_url = f"/pdf/download/{os.path.basename(str(result.output_path))}"
+                if not result_success and hasattr(result, 'error'):
+                    return jsonify({'error': f'{operation} failed: {result.error}'}), 400
+            
+            if result_success:
                 logger.info(f"Operation {operation} successful for user {current_user.id}")
                 
                 # Save processed file to database with full file content

@@ -382,3 +382,281 @@ def register_basic_pdf_processing_features(app):
                 f"Merge failed: {str(e)}",
                 operation="merge_pdf_upload"
             ) from e
+    
+    # ==================== ADDITIONAL PDF OPERATIONS ====================
+    # These endpoints support single file operations with consistent naming
+    
+    @app.route('/enhanced/extract-upload', methods=['POST'])
+    @login_required
+    @with_error_handling("extract_text_upload")
+    def extract_upload():
+        """Extract text from a PDF file."""
+        from app import db
+        from database.models import ProcessedFile
+        from common.upload_handler import handle_feature_file_upload, cleanup_temp_file
+        
+        temp_filepath = None
+        temp_db_file = None
+        
+        try:
+            # Determine source
+            file_id = request.form.get('file_id')
+            input_filepath = None
+            orig_filename = None
+            
+            if file_id:
+                # From database
+                input_filepath, file_record, error_msg = get_file_path_from_database(file_id)
+                if not input_filepath:
+                    return jsonify({'error': error_msg or 'Failed to retrieve file'}), 404
+                orig_filename = file_record.original_filename or file_record.filename
+                temp_db_file = input_filepath if file_record.storage_type == 'blob' else None
+            else:
+                # From upload
+                success, temp_filepath, error_msg, orig_filename = handle_feature_file_upload(
+                    app, 
+                    allowed_extensions={'pdf'},
+                    max_file_size=app.config.get('MAX_CONTENT_LENGTH', 1024 * 1024 * 1024)
+                )
+                if not success:
+                    return jsonify({'error': error_msg}), 400
+                input_filepath = temp_filepath
+            
+            # Extract text
+            output_filename = f"extracted_{uuid.uuid4().hex[:8]}.txt"
+            output_path = os.path.join(app.config['PROCESSED_FOLDER'], output_filename)
+            os.makedirs(app.config['PROCESSED_FOLDER'], exist_ok=True)
+            
+            result = pdf_processor.extract_text(input_filepath, output_path, output_format='txt')
+            logging.info(f"Text extraction successful: {orig_filename}")
+            
+            # Save to database
+            try:
+                file_size = os.path.getsize(output_path)
+                file_blob = None
+                with open(output_path, 'rb') as f:
+                    file_blob = f.read()
+                
+                processed_file = ProcessedFile(
+                    user_id=current_user.id,
+                    filename=output_filename,
+                    file_size=file_size,
+                    file_blob=file_blob,
+                    processing_type='extract_text',
+                    storage_type='blob' if file_blob else 'disk',
+                    processing_details={'source': 'database' if file_id else 'upload'}
+                )
+                db.session.add(processed_file)
+                db.session.commit()
+            except Exception as db_error:
+                logging.warning(f"Failed to save processed file: {db_error}")
+                db.session.rollback()
+            
+            return jsonify({
+                "success": True,
+                "message": "Text extracted successfully",
+                "result": {
+                    "filename": output_filename,
+                    "original_filename": orig_filename
+                }
+            }), 200
+        
+        except Exception as e:
+            if temp_filepath:
+                try: os.remove(temp_filepath)
+                except: pass
+            if temp_db_file and os.path.exists(temp_db_file):
+                try: os.remove(temp_db_file)
+                except: pass
+            logging.error(f"Extract text error: {e}", exc_info=True)
+            raise ProcessingError(f"Text extraction failed: {str(e)}", operation="extract_text_upload") from e
+    
+    @app.route('/enhanced/split-upload', methods=['POST'])
+    @login_required
+    @with_error_handling("split_pdf_upload")
+    def split_upload():
+        """Split a PDF into individual pages."""
+        from app import db
+        from database.models import ProcessedFile
+        from common.upload_handler import handle_feature_file_upload, cleanup_temp_file
+        
+        temp_filepath = None
+        temp_db_file = None
+        
+        try:
+            # Determine source
+            file_id = request.form.get('file_id')
+            input_filepath = None
+            orig_filename = None
+            
+            if file_id:
+                input_filepath, file_record, error_msg = get_file_path_from_database(file_id)
+                if not input_filepath:
+                    return jsonify({'error': error_msg or 'Failed to retrieve file'}), 404
+                orig_filename = file_record.original_filename or file_record.filename
+                temp_db_file = input_filepath if file_record.storage_type == 'blob' else None
+            else:
+                success, temp_filepath, error_msg, orig_filename = handle_feature_file_upload(
+                    app, allowed_extensions={'pdf'}, max_file_size=app.config.get('MAX_CONTENT_LENGTH', 1024 * 1024 * 1024))
+                if not success:
+                    return jsonify({'error': error_msg}), 400
+                input_filepath = temp_filepath
+            
+            # Split PDF
+            output_dir = os.path.join(app.config['PROCESSED_FOLDER'], f"split_{uuid.uuid4().hex[:8]}")
+            os.makedirs(output_dir, exist_ok=True)
+            
+            result = pdf_processor.split_pdf(input_filepath, output_dir)
+            logging.info(f"PDF split successful: {orig_filename}")
+            
+            # Get split file count
+            split_files = [f for f in os.listdir(output_dir) if f.endswith('.pdf')]
+            
+            return jsonify({
+                "success": True,
+                "message": f"PDF split into {len(split_files)} pages",
+                "result": {
+                    "original_filename": orig_filename,
+                    "split_count": len(split_files),
+                    "output_dir": output_dir
+                }
+            }), 200
+        
+        except Exception as e:
+            if temp_filepath:
+                try: os.remove(temp_filepath)
+                except: pass
+            if temp_db_file and os.path.exists(temp_db_file):
+                try: os.remove(temp_db_file)
+                except: pass
+            logging.error(f"Split PDF error: {e}", exc_info=True)
+            raise ProcessingError(f"PDF split failed: {str(e)}", operation="split_pdf_upload") from e
+    
+    @app.route('/enhanced/rotate-upload', methods=['POST'])
+    @login_required
+    @with_error_handling("rotate_pdf_upload")
+    def rotate_upload():
+        """Rotate a PDF."""
+        from app import db
+        from database.models import ProcessedFile
+        from common.upload_handler import handle_feature_file_upload, cleanup_temp_file
+        
+        temp_filepath = None
+        temp_db_file = None
+        
+        try:
+            # Get rotation angle
+            rotation_angle = request.form.get('rotation_angle', '90')
+            try:
+                rotation_angle = int(rotation_angle)
+                if rotation_angle not in [90, 180, 270]:
+                    return jsonify({'error': 'Rotation angle must be 90, 180, or 270'}), 400
+            except ValueError:
+                return jsonify({'error': 'Invalid rotation angle'}), 400
+            
+            # Determine source
+            file_id = request.form.get('file_id')
+            input_filepath = None
+            orig_filename = None
+            
+            if file_id:
+                input_filepath, file_record, error_msg = get_file_path_from_database(file_id)
+                if not input_filepath:
+                    return jsonify({'error': error_msg or 'Failed to retrieve file'}), 404
+                orig_filename = file_record.original_filename or file_record.filename
+                temp_db_file = input_filepath if file_record.storage_type == 'blob' else None
+            else:
+                success, temp_filepath, error_msg, orig_filename = handle_feature_file_upload(
+                    app, allowed_extensions={'pdf'}, max_file_size=app.config.get('MAX_CONTENT_LENGTH', 1024 * 1024 * 1024))
+                if not success:
+                    return jsonify({'error': error_msg}), 400
+                input_filepath = temp_filepath
+            
+            # Rotate PDF
+            output_filename = f"rotated_{uuid.uuid4().hex[:8]}.pdf"
+            output_path = os.path.join(app.config['PROCESSED_FOLDER'], output_filename)
+            os.makedirs(app.config['PROCESSED_FOLDER'], exist_ok=True)
+            
+            result = pdf_transformer.rotate_pdf_sync(input_filepath, output_path, rotation_angle=rotation_angle)
+            logging.info(f"PDF rotation successful: {orig_filename}")
+            
+            # Save to database
+            try:
+                file_size = os.path.getsize(output_path)
+                file_blob = None
+                with open(output_path, 'rb') as f:
+                    file_blob = f.read()
+                
+                processed_file = ProcessedFile(
+                    user_id=current_user.id,
+                    filename=output_filename,
+                    file_size=file_size,
+                    file_blob=file_blob,
+                    processing_type='rotate',
+                    storage_type='blob' if file_blob else 'disk',
+                    processing_details={'rotation_angle': rotation_angle}
+                )
+                db.session.add(processed_file)
+                db.session.commit()
+            except Exception as db_error:
+                logging.warning(f"Failed to save processed file: {db_error}")
+                db.session.rollback()
+            
+            return jsonify({
+                "success": True,
+                "message": "PDF rotated successfully",
+                "result": {
+                    "filename": output_filename,
+                    "rotation_angle": rotation_angle
+                }
+            }), 200
+        
+        except Exception as e:
+            if temp_filepath:
+                try: os.remove(temp_filepath)
+                except: pass
+            if temp_db_file and os.path.exists(temp_db_file):
+                try: os.remove(temp_db_file)
+                except: pass
+            logging.error(f"Rotate PDF error: {e}", exc_info=True)
+            raise ProcessingError(f"PDF rotation failed: {str(e)}", operation="rotate_pdf_upload") from e
+    
+    @app.route('/enhanced/delete', methods=['POST'])
+    @login_required
+    @with_error_handling("delete_file")
+    def delete_file():
+        """Delete a file from the database."""
+        from app import db
+        from database.models import FileRecord, ProcessedFile
+        
+        try:
+            # Get file ID from request
+            file_id = request.form.get('file_id') or (request.get_json() or {}).get('file_id')
+            
+            if not file_id:
+                return jsonify({'error': 'File ID required'}), 400
+            
+            # Try to delete from FileRecord first
+            file_record = FileRecord.query.filter_by(id=file_id, user_id=current_user.id).first()
+            if file_record:
+                db.session.delete(file_record)
+                db.session.commit()
+                logging.info(f"Deleted FileRecord: {file_id}")
+                return jsonify({'success': True, 'message': 'File deleted successfully'}), 200
+            
+            # Try ProcessedFile
+            processed_file = ProcessedFile.query.filter_by(id=file_id, user_id=current_user.id).first()
+            if processed_file:
+                db.session.delete(processed_file)
+                db.session.commit()
+                logging.info(f"Deleted ProcessedFile: {file_id}")
+                return jsonify({'success': True, 'message': 'File deleted successfully'}), 200
+            
+            # File not found
+            return jsonify({'error': 'File not found'}), 404
+        
+        except Exception as e:
+            db.session.rollback()
+            logging.error(f"Delete file error: {e}", exc_info=True)
+            raise ProcessingError(f"Failed to delete file: {str(e)}", operation="delete_file") from e
+
