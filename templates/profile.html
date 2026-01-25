@@ -2,297 +2,443 @@
 
 {% block title %}User Profile - PDF Tool{% endblock %}
 
+{% block extra_css %}
+<style>
+/* Profile Page Styles */
+.profile-page {
+    padding: 2rem 0;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.page-header__content h1 {
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: var(--text-primary, #1a1a2e);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.page-header__subtitle {
+    color: var(--text-secondary, #6b7280);
+    margin-top: 0.25rem;
+}
+
+.page-header__actions {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .profile-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.profile-card {
+    background: var(--card-bg, #fff);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+}
+
+.profile-card--avatar {
+    text-align: center;
+    padding: 2rem 1.5rem;
+}
+
+.avatar {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1rem;
+    color: white;
+    font-size: 2.5rem;
+    font-weight: 600;
+}
+
+.avatar-section__name {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-primary, #1a1a2e);
+    margin-bottom: 0.25rem;
+}
+
+.avatar-section__email {
+    color: var(--text-secondary, #6b7280);
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+}
+
+.avatar-section__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.75rem;
+    background: var(--success-light, #d1fae5);
+    color: var(--success, #059669);
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.profile-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    padding: 1.5rem;
+    border-top: 1px solid var(--border-light, #e5e7eb);
+}
+
+.profile-stat {
+    text-align: center;
+}
+
+.profile-stat__value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--primary, #6366f1);
+}
+
+.profile-stat__label {
+    font-size: 0.75rem;
+    color: var(--text-secondary, #6b7280);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.profile-card--details {
+    padding: 1.5rem;
+}
+
+.profile-card__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-light, #e5e7eb);
+}
+
+.profile-card__title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary, #1a1a2e);
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border-light, #e5e7eb);
+}
+
+.info-row:last-child {
+    border-bottom: none;
+}
+
+.info-row__label {
+    font-weight: 500;
+    color: var(--text-secondary, #6b7280);
+}
+
+.info-row__value {
+    color: var(--text-primary, #1a1a2e);
+}
+
+.activity-section {
+    margin-top: 1.5rem;
+}
+
+.activity-section__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.activity-section__title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary, #1a1a2e);
+}
+
+.activity-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.activity-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border-light, #e5e7eb);
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+}
+
+.activity-item__icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    background: var(--primary-light, #e0e7ff);
+    color: var(--primary, #6366f1);
+}
+
+.activity-item__content {
+    flex: 1;
+}
+
+.activity-item__title {
+    font-weight: 500;
+    color: var(--text-primary, #1a1a2e);
+    font-size: 0.875rem;
+}
+
+.activity-item__time {
+    font-size: 0.75rem;
+    color: var(--text-secondary, #6b7280);
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-weight: 500;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: none;
+    text-decoration: none;
+}
+
+.btn--primary {
+    background: var(--primary, #6366f1);
+    color: white;
+}
+
+.btn--primary:hover {
+    background: var(--primary-dark, #4f46e5);
+}
+
+.btn--outline {
+    background: transparent;
+    border: 1px solid var(--border, #d1d5db);
+    color: var(--text-primary, #1a1a2e);
+}
+
+.btn--outline:hover {
+    background: var(--bg-hover, #f3f4f6);
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container">
-    <div class="profile">
-        <!-- Header Section -->
-        <div class="profile__header">
-            <h1 class="profile__title">User Profile</h1>
-            <p class="profile__subtitle">Manage your account settings</p>
-        </div>
-        
-        <!-- Profile Grid -->
-        <div class="profile__grid">
-            <!-- Basic Information Card -->
-            <div class="profile__card">
-                <div class="card__header">
-                    <h2 class="card__title">
-                        <i class="ri-user-line"></i>
-                        Basic Information
-                    </h2>
+    <div class="profile-page">
+        <!-- Page Header -->
+        <header class="page-header">
+            <div class="page-header__content">
+                <h1 class="page-header__title">
+                    <i class="ri-user-line"></i>
+                    User Profile
+                </h1>
+                <p class="page-header__subtitle">Manage your account information and settings</p>
+            </div>
+            <div class="page-header__actions">
+                <a href="/profile/settings" class="btn btn--outline">
+                    <i class="ri-settings-4-line"></i>
+                    Settings
+                </a>
+                <button class="btn btn--primary" id="edit-profile-btn">
+                    <i class="ri-edit-line"></i>
+                    Edit Profile
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Grid -->
+        <div class="profile-grid">
+            <!-- Left Column: Avatar & Quick Info -->
+            <aside class="profile-sidebar">
+                <div class="profile-card profile-card--avatar">
+                    <div class="avatar-section">
+                        <div class="avatar">
+                            {{ user.username[0]|upper }}
+                        </div>
+                        <h2 class="avatar-section__name">
+                            {{ user.username }}
+                        </h2>
+                        <p class="avatar-section__email">{{ user.email }}</p>
+                        <span class="avatar-section__badge">
+                            <i class="ri-verified-badge-line"></i>
+                            Active Member
+                        </span>
+                    </div>
+                    
+                    <div class="profile-stats">
+                        <div class="profile-stat">
+                            <div class="profile-stat__value">{{ user.login_count or 0 }}</div>
+                            <div class="profile-stat__label">Logins</div>
+                        </div>
+                        <div class="profile-stat">
+                            <div class="profile-stat__value">{{ user.processed_files|length if user.processed_files else 0 }}</div>
+                            <div class="profile-stat__label">Files</div>
+                        </div>
+                        <div class="profile-stat">
+                            <div class="profile-stat__value" id="months-member">0</div>
+                            <div class="profile-stat__label">Months</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="card__content">
-                    <div class="form__group">
-                        <label class="form__label">Username</label>
-                        <p class="form__value">{{ user.username }}</p>
+            </aside>
+
+            <!-- Right Column: Details & Activity -->
+            <div class="profile-main">
+                <!-- Account Details Card -->
+                <div class="profile-card profile-card--details">
+                    <div class="profile-card__header">
+                        <h3 class="profile-card__title">Account Information</h3>
                     </div>
-                    <div class="form__group">
-                        <label class="form__label">Email</label>
-                        <p class="form__value">{{ user.email }}</p>
+                    
+                    <div class="info-row">
+                        <span class="info-row__label">Username</span>
+                        <span class="info-row__value">{{ user.username }}</span>
                     </div>
-                    <div class="form__group">
-                        <label class="form__label">First Name</label>
-                        <p class="form__value">{{ user.first_name or 'Not set' }}</p>
+                    <div class="info-row">
+                        <span class="info-row__label">Email</span>
+                        <span class="info-row__value">{{ user.email }}</span>
                     </div>
-                    <div class="form__group">
-                        <label class="form__label">Last Name</label>
-                        <p class="form__value">{{ user.last_name or 'Not set' }}</p>
+                    <div class="info-row">
+                        <span class="info-row__label">Member Since</span>
+                        <span class="info-row__value">
+                            {% if user.created_at %}
+                                {{ user.created_at.strftime('%B %d, %Y') }}
+                            {% else %}
+                                Not available
+                            {% endif %}
+                        </span>
                     </div>
-                    <div class="form__group">
-                        <label class="form__label">Phone Number</label>
-                        <p class="form__value">{{ user.phone_number or 'Not set' }}</p>
+                    <div class="info-row">
+                        <span class="info-row__label">Last Login</span>
+                        <span class="info-row__value">
+                            {% if user.last_login %}
+                                {{ user.last_login.strftime('%B %d, %Y at %I:%M %p') }}
+                            {% else %}
+                                Not available
+                            {% endif %}
+                        </span>
                     </div>
-                    <div class="form__actions">
-                        <button class="btn btn--primary" id="edit-profile-btn">
-                            <i class="ri-edit-line"></i>
-                            Edit Profile
-                        </button>
+                    <div class="info-row">
+                        <span class="info-row__label">Admin</span>
+                        <span class="info-row__value">{{ 'Yes' if user.is_admin else 'No' }}</span>
                     </div>
+                </div>
+
+                <!-- Recent Activity Section -->
+                <div class="profile-card profile-card--details activity-section">
+                    <div class="activity-section__header">
+                        <h3 class="activity-section__title">Recent Activity</h3>
+                        <a href="/profile/activity" class="btn btn--outline">
+                            <i class="ri-history-line"></i>
+                            View All
+                        </a>
+                    </div>
+                    
+                    <ul class="activity-list">
+                        <li class="activity-item">
+                            <div class="activity-item__icon">
+                                <i class="ri-login-box-line"></i>
+                            </div>
+                            <div class="activity-item__content">
+                                <div class="activity-item__title">Logged in</div>
+                                <div class="activity-item__time">
+                                    {% if user.last_login %}
+                                        {{ user.last_login.strftime('%B %d, %Y at %I:%M %p') }}
+                                    {% else %}
+                                        Recently
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </li>
+                        <li class="activity-item">
+                            <div class="activity-item__icon">
+                                <i class="ri-user-add-line"></i>
+                            </div>
+                            <div class="activity-item__content">
+                                <div class="activity-item__title">Account created</div>
+                                <div class="activity-item__time">
+                                    {% if user.created_at %}
+                                        {{ user.created_at.strftime('%B %d, %Y') }}
+                                    {% else %}
+                                        Not available
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
                 </div>
             </div>
-            
-            <!-- Personal Details Card -->
-            <div class="profile__card">
-                <div class="card__header">
-                    <h2 class="card__title">
-                        <i class="ri-profile-line"></i>
-                        Personal Details
-                    </h2>
-                </div>
-                <div class="card__content">
-                    <div class="form__group">
-                        <label class="form__label">Bio</label>
-                        <p class="form__value">{{ user.bio or 'Not set' }}</p>
-                    </div>
-                    <div class="form__group">
-                        <label class="form__label">Date of Birth</label>
-                        <p class="form__value">{{ user.date_of_birth.strftime('%B %d, %Y') if user.date_of_birth else 'Not set' }}</p>
-                    </div>
-                    <div class="form__group">
-                        <label class="form__label">Location</label>
-                        <p class="form__value">{{ user.location or 'Not set' }}</p>
-                    </div>
-                    <div class="form__group">
-                        <label class="form__label">Website</label>
-                        <p class="form__value">{{ user.website or 'Not set' }}</p>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Professional Information Card -->
-            <div class="profile__card">
-                <div class="card__header">
-                    <h2 class="card__title">
-                        <i class="ri-briefcase-line"></i>
-                        Professional Information
-                    </h2>
-                </div>
-                <div class="card__content">
-                    <div class="form__group">
-                        <label class="form__label">Company</label>
-                        <p class="form__value">{{ user.company or 'Not set' }}</p>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Preferences Card -->
-            <!-- Preferences Card -->
-            <div class="profile__card">
-                <div class="card__header">
-                    <h2 class="card__title">
-                        <i class="ri-settings-line"></i>
-                        Preferences
-                    </h2>
-                </div>
-                <div class="card__content">
-                    <div class="form__group">
-                        <label class="form__label">Timezone</label>
-                        <p class="form__value">{{ user.timezone or 'Not set' }}</p>
-                    </div>
-                    <div class="form__group">
-                        <label class="form__label">Language</label>
-                        <p class="form__value">{{ user.language or 'Not set' }}</p>
-                    </div>
-                    <div class="form__group">
-                        <label class="form__label">Member Since</label>
-                        <p class="form__value">{{ user.created_at.strftime('%B %d, %Y') }}</p>
-                    </div>
-                    <div class="form__group">
-                        <label class="form__label">Last Login</label>
-                        <p class="form__value">{{ user.last_login.strftime('%B %d, %Y at %H:%M') if user.last_login else 'Never' }}</p>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Security Card -->
-            <div class="profile__card">
-                <div class="card__header">
-                    <h2 class="card__title">
-                        <i class="ri-lock-line"></i>
-                        Security
-                    </h2>
-                </div>
-                <div class="card__content">
-                    <button class="btn btn--outline" id="change-password-btn">
-                        <i class="ri-key-line"></i>
-                        Change Password
-                    </button>
-                    <button class="btn btn--outline" id="settings-btn">
-                        <i class="ri-settings-line"></i>
-                        Settings
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Edit Profile Modal -->
-<div class="modal" id="edit-profile-modal">
-    <div class="modal__overlay"></div>
-    <div class="modal__content">
-        <div class="modal__header">
-            <h3 class="modal__title">Edit Profile</h3>
-            <button class="modal__close" type="button" aria-label="Close modal">
-                <i class="ri-close-line"></i>
-            </button>
-        </div>
-        <div class="modal__body">
-            <form id="edit-profile-form" novalidate>
-                <!-- Basic Information Section -->
-                <div class="form__section">
-                    <h4 class="form__section-title">Basic Information</h4>
-                    <div class="form__group">
-                        <label class="form__label" for="username">Username</label>
-                        <input type="text" class="form__input" id="username" name="username" value="{{ user.username }}" required>
-                    </div>
-                    <div class="form__group">
-                        <label class="form__label" for="email">Email</label>
-                        <input type="email" class="form__input" id="email" name="email" value="{{ user.email }}" required>
-                    </div>
-                    <div class="form__group">
-                        <label class="form__label" for="first-name">First Name</label>
-                        <input type="text" class="form__input" id="first-name" name="first_name" value="{{ user.first_name or '' }}">
-                    </div>
-                    <div class="form__group">
-                        <label class="form__label" for="last-name">Last Name</label>
-                        <input type="text" class="form__input" id="last-name" name="last_name" value="{{ user.last_name or '' }}">
-                    </div>
-                    <div class="form__group">
-                        <label class="form__label" for="phone">Phone Number</label>
-                        <input type="tel" class="form__input" id="phone" name="phone_number" value="{{ user.phone_number or '' }}">
-                    </div>
-                </div>
-
-                <!-- Personal Details Section -->
-                <div class="form__section">
-                    <h4 class="form__section-title">Personal Details</h4>
-                    <div class="form__group">
-                        <label class="form__label" for="bio">Bio</label>
-                        <textarea class="form__input" id="bio" name="bio" rows="3">{{ user.bio or '' }}</textarea>
-                    </div>
-                    <div class="form__group">
-                        <label class="form__label" for="date-of-birth">Date of Birth</label>
-                        <input type="date" class="form__input" id="date-of-birth" name="date_of_birth" value="{{ user.date_of_birth.strftime('%Y-%m-%d') if user.date_of_birth else '' }}">
-                    </div>
-                    <div class="form__group">
-                        <label class="form__label" for="location">Location</label>
-                        <input type="text" class="form__input" id="location" name="location" value="{{ user.location or '' }}">
-                    </div>
-                    <div class="form__group">
-                        <label class="form__label" for="website">Website</label>
-                        <input type="url" class="form__input" id="website" name="website" value="{{ user.website or '' }}">
-                    </div>
-                </div>
-
-                <!-- Professional Information Section -->
-                <div class="form__section">
-                    <h4 class="form__section-title">Professional Information</h4>
-                    <div class="form__group">
-                        <label class="form__label" for="company">Company</label>
-                        <input type="text" class="form__input" id="company" name="company" value="{{ user.company or '' }}">
-                    </div>
-                </div>
-
-                <!-- Preferences Section -->
-                <div class="form__section">
-                    <h4 class="form__section-title">Preferences</h4>
-                    <div class="form__group">
-                        <label class="form__label" for="timezone">Timezone</label>
-                        <select class="form__input" id="timezone" name="timezone">
-                            <option value="">Select Timezone</option>
-                            <option value="UTC" {% if user.timezone == 'UTC' %}selected{% endif %}>UTC</option>
-                            <option value="America/New_York" {% if user.timezone == 'America/New_York' %}selected{% endif %}>Eastern Time</option>
-                            <option value="America/Chicago" {% if user.timezone == 'America/Chicago' %}selected{% endif %}>Central Time</option>
-                            <option value="America/Denver" {% if user.timezone == 'America/Denver' %}selected{% endif %}>Mountain Time</option>
-                            <option value="America/Los_Angeles" {% if user.timezone == 'America/Los_Angeles' %}selected{% endif %}>Pacific Time</option>
-                            <option value="Europe/London" {% if user.timezone == 'Europe/London' %}selected{% endif %}>London</option>
-                            <option value="Europe/Paris" {% if user.timezone == 'Europe/Paris' %}selected{% endif %}>Paris</option>
-                            <option value="Asia/Tokyo" {% if user.timezone == 'Asia/Tokyo' %}selected{% endif %}>Tokyo</option>
-                            <option value="Asia/Shanghai" {% if user.timezone == 'Asia/Shanghai' %}selected{% endif %}>Shanghai</option>
-                        </select>
-                    </div>
-                    <div class="form__group">
-                        <label class="form__label" for="language">Language</label>
-                        <select class="form__input" id="language" name="language">
-                            <option value="">Select Language</option>
-                            <option value="en" {% if user.language == 'en' %}selected{% endif %}>English</option>
-                            <option value="es" {% if user.language == 'es' %}selected{% endif %}>Spanish</option>
-                            <option value="fr" {% if user.language == 'fr' %}selected{% endif %}>French</option>
-                            <option value="de" {% if user.language == 'de' %}selected{% endif %}>German</option>
-                            <option value="ja" {% if user.language == 'ja' %}selected{% endif %}>Japanese</option>
-                            <option value="zh" {% if user.language == 'zh' %}selected{% endif %}>Chinese</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="form__actions">
-                    <button type="button" class="btn btn--outline" id="cancel-edit-btn">Cancel</button>
-                    <button type="submit" class="btn btn--primary">Save Changes</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Change Password Modal -->
-<div class="modal" id="change-password-modal">
-    <div class="modal__overlay"></div>
-    <div class="modal__content">
-        <div class="modal__header">
-            <h3 class="modal__title">Change Password</h3>
-            <button class="modal__close" type="button" aria-label="Close modal">
-                <i class="ri-close-line"></i>
-            </button>
-        </div>
-        <div class="modal__body">
-            <form id="change-password-form" novalidate>
-                <div class="form__group">
-                    <label class="form__label" for="current-password">Current Password</label>
-                    <input type="password" class="form__input" id="current-password" name="current_password" required>
-                </div>
-                <div class="form__group">
-                    <label class="form__label" for="new-password">New Password</label>
-                    <input type="password" class="form__input" id="new-password" name="new_password" required>
-                    <div class="password-strength">
-                        <div class="password-strength-meter"></div>
-                    </div>
-                    <p class="password-strength-text"></p>
-                </div>
-                <div class="form__group">
-                    <label class="form__label" for="confirm-password">Confirm New Password</label>
-                    <input type="password" class="form__input" id="confirm-password" name="confirm_password" required>
-                </div>
-                <div class="form__actions">
-                    <button type="button" class="btn btn--outline" id="cancel-password-btn">Cancel</button>
-                    <button type="submit" class="btn btn--primary">Change Password</button>
-                </div>
-            </form>
         </div>
     </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/profile.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const editProfileBtn = document.getElementById('edit-profile-btn');
+    
+    if (editProfileBtn) {
+        editProfileBtn.addEventListener('click', function() {
+            window.location.href = '/profile/settings';
+        });
+    }
+    
+    // Calculate months as a member
+    const createdAtStr = '{{ user.created_at.isoformat() if user.created_at else "" }}';
+    if (createdAtStr) {
+        const createdAt = new Date(createdAtStr);
+        const now = new Date();
+        const diffTime = Math.abs(now - createdAt);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        const months = Math.floor(diffDays / 30);
+        const monthsEl = document.getElementById('months-member');
+        if (monthsEl) {
+            monthsEl.textContent = months;
+        }
+    }
+});
+</script>
 {% endblock %}

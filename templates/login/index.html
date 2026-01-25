@@ -5,37 +5,80 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - PDF Tool</title>
     <link rel="stylesheet" href="/static/css/login.css">
+    <link href="https://cdn.jsdelivr.net/npm/remixicons@2.5.0/fonts/remixicon.css" rel="stylesheet">
     <meta name="csrf-token" content="{{ csrf_token() if csrf_token else '' }}">
+    <style>
+        .login-logo { text-align: center; margin-bottom: 1.5rem; }
+        .login-logo i { font-size: 3.5rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .login-logo span { display: block; font-size: 1.25rem; font-weight: 600; color: var(--title-color); margin-top: 0.5rem; }
+        .input-wrapper { position: relative; }
+        .input-wrapper input { padding-left: 2.75rem !important; padding-right: 2.75rem !important; }
+        .input-icon { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-color); font-size: 1.1rem; pointer-events: none; transition: color 0.3s; }
+        .input-wrapper input:focus ~ .input-icon { color: var(--first-color); }
+        .password-toggle { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-color); cursor: pointer; font-size: 1.1rem; padding: 0.25rem; transition: color 0.3s; z-index: 10; }
+        .password-toggle:hover { color: var(--first-color); }
+        .btn-primary { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .btn-primary::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent); transition: left 0.5s; }
+        .btn-primary:hover::before { left: 100%; }
+        .back-to-home { position: absolute; top: 1.5rem; left: 1.5rem; display: flex; align-items: center; gap: 0.5rem; color: white; font-weight: 500; text-decoration: none; padding: 0.5rem 1rem; background: rgba(255,255,255,0.2); border-radius: 50px; backdrop-filter: blur(10px); transition: all 0.3s; }
+        .back-to-home:hover { background: rgba(255,255,255,0.3); transform: translateX(-5px); }
+        .form-links a { display: inline-flex; align-items: center; gap: 0.25rem; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .login-card { animation: fadeIn 0.5s ease-out; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    </style>
 </head>
 <body>
+    <a href="/" class="back-to-home">
+        <i class="ri-arrow-left-line"></i>
+        Back to Home
+    </a>
+    
     <div class="login-container">
         <div class="login-card">
+            <div class="login-logo">
+                <i class="ri-file-pdf-2-line"></i>
+                <span>PDF Tool</span>
+            </div>
+            
             <div class="login-header">
                 <h1>Welcome Back</h1>
-                <p>Sign in to your account</p>
+                <p>Sign in to your account to continue</p>
             </div>
             
             <form id="login-form" class="login-form">
                 <div class="form-group">
                     <label for="username">Username</label>
-                    <input type="text" id="username" name="username" required>
+                    <div class="input-wrapper">
+                        <input type="text" id="username" name="username" placeholder="Enter your username" required>
+                        <i class="ri-user-line input-icon"></i>
+                    </div>
                 </div>
                 
                 <div class="form-group">
                     <label for="password">Password</label>
-                    <input type="password" id="password" name="password" required>
+                    <div class="input-wrapper">
+                        <input type="password" id="password" name="password" placeholder="Enter your password" required>
+                        <i class="ri-lock-line input-icon"></i>
+                        <button type="button" class="password-toggle" onclick="togglePassword('password', this)">
+                            <i class="ri-eye-off-line"></i>
+                        </button>
+                    </div>
                 </div>
                 
                 <div class="form-group form-checkbox">
                     <input type="checkbox" id="remember" name="remember">
-                    <label for="remember">Remember me</label>
+                    <label for="remember">Remember me for 30 days</label>
                 </div>
                 
-                <button type="submit" class="btn btn-primary">Sign In</button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="ri-login-box-line"></i>
+                    Sign In
+                </button>
                 
                 <div class="form-links">
-                    <a href="/reset-password">Forgot password?</a>
-                    <a href="/register">Create account</a>
+                    <a href="/reset-password"><i class="ri-lock-unlock-line"></i> Forgot password?</a>
+                    <a href="/register"><i class="ri-user-add-line"></i> Create account</a>
                 </div>
             </form>
             
@@ -43,10 +86,16 @@
         </div>
     </div>
 
-    <!-- Error handling scripts -->
     <script src="/static/js/error-handler.js"></script>
     
     <script>
+        function togglePassword(inputId, button) {
+            const input = document.getElementById(inputId);
+            const icon = button.querySelector('i');
+            if (input.type === 'password') { input.type = 'text'; icon.className = 'ri-eye-line'; }
+            else { input.type = 'password'; icon.className = 'ri-eye-off-line'; }
+        }
+        
         document.addEventListener('DOMContentLoaded', function() {
             const loginForm = document.getElementById('login-form');
             const messageDiv = document.getElementById('message');

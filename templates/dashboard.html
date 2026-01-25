@@ -4,6 +4,137 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="/static/css/dashboard.css">
+<style>
+    /* Stats Cards */
+    .dashboard__stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    .stat-card {
+        background: var(--card-bg, #fff);
+        border-radius: 12px;
+        padding: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--stat-color, #3b82f6), transparent);
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+    .stat-card:hover::before { opacity: 1; }
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    }
+    .stat-card__icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        transition: transform 0.3s;
+    }
+    .stat-card:hover .stat-card__icon { transform: scale(1.1); }
+    .stat-card__icon--uploaded { background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(59, 130, 246, 0.05) 100%); color: #3b82f6; --stat-color: #3b82f6; }
+    .stat-card__icon--processed { background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(16, 185, 129, 0.05) 100%); color: #10b981; --stat-color: #10b981; }
+    .stat-card__icon--storage { background: linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(139, 92, 246, 0.05) 100%); color: #8b5cf6; --stat-color: #8b5cf6; }
+    .stat-card__icon--operations { background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(245, 158, 11, 0.05) 100%); color: #f59e0b; --stat-color: #f59e0b; }
+    .stat-card__content { flex: 1; }
+    .stat-card__value { 
+        font-size: 1.75rem; 
+        font-weight: 700; 
+        color: var(--text-primary, #1f2937); 
+        line-height: 1.2;
+        background: linear-gradient(135deg, #1f2937 0%, #374151 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .stat-card__label { font-size: 0.875rem; color: var(--text-secondary, #6b7280); margin-top: 0.25rem; }
+    
+    /* Quick Tools */
+    .quick-tools {
+        background: var(--card-bg, #fff);
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .quick-tools__title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-primary, #1f2937);
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .quick-tools__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 0.75rem;
+    }
+    .quick-tool-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem 0.75rem;
+        background: var(--bg-secondary, #f9fafb);
+        border: 2px solid var(--border-color, #e5e7eb);
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        text-decoration: none;
+        color: var(--text-primary, #1f2937);
+        position: relative;
+        overflow: hidden;
+    }
+    .quick-tool-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+        transition: left 0.5s;
+    }
+    .quick-tool-btn:hover::before { left: 100%; }
+    .quick-tool-btn:hover {
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        color: white;
+        border-color: #3b82f6;
+        transform: translateY(-4px);
+        box-shadow: 0 8px 20px rgba(59, 130, 246, 0.35);
+    }
+    .quick-tool-btn i {
+        font-size: 1.75rem;
+        margin-bottom: 0.5rem;
+        transition: transform 0.3s;
+    }
+    .quick-tool-btn:hover i { transform: scale(1.2) rotate(-5deg); }
+    .quick-tool-btn span {
+        font-size: 0.8rem;
+        font-weight: 500;
+        text-align: center;
+    }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -13,6 +144,91 @@
             <h1 class="dashboard__title">Dashboard</h1>
             <p class="dashboard__subtitle">Manage your PDF files and operations</p>
         </div>
+        
+        <!-- Quick Stats Section -->
+        <div class="dashboard__stats" id="dashboard-stats">
+            <div class="stat-card">
+                <div class="stat-card__icon stat-card__icon--uploaded">
+                    <i class="ri-upload-cloud-line"></i>
+                </div>
+                <div class="stat-card__content">
+                    <div class="stat-card__value" id="stat-uploaded">-</div>
+                    <div class="stat-card__label">Uploaded Files</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card__icon stat-card__icon--processed">
+                    <i class="ri-check-double-line"></i>
+                </div>
+                <div class="stat-card__content">
+                    <div class="stat-card__value" id="stat-processed">-</div>
+                    <div class="stat-card__label">Processed Files</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card__icon stat-card__icon--storage">
+                    <i class="ri-hard-drive-2-line"></i>
+                </div>
+                <div class="stat-card__content">
+                    <div class="stat-card__value" id="stat-storage">-</div>
+                    <div class="stat-card__label">Storage Used</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card__icon stat-card__icon--operations">
+                    <i class="ri-flashlight-line"></i>
+                </div>
+                <div class="stat-card__content">
+                    <div class="stat-card__value" id="stat-operations">-</div>
+                    <div class="stat-card__label">Total Operations</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Tools Section -->
+        <div class="quick-tools">
+            <h3 class="quick-tools__title">
+                <i class="ri-tools-line"></i>
+                Quick Tools
+            </h3>
+            <div class="quick-tools__grid">
+                <button class="quick-tool-btn" onclick="openTool('merge')">
+                    <i class="ri-file-copy-line"></i>
+                    <span>Merge PDF</span>
+                </button>
+                <button class="quick-tool-btn" onclick="openTool('split')">
+                    <i class="ri-scissors-cut-line"></i>
+                    <span>Split PDF</span>
+                </button>
+                <button class="quick-tool-btn" onclick="openTool('compress')">
+                    <i class="ri-file-reduce-line"></i>
+                    <span>Compress</span>
+                </button>
+                <button class="quick-tool-btn" onclick="openTool('rotate')">
+                    <i class="ri-rotate-lock-line"></i>
+                    <span>Rotate</span>
+                </button>
+                <button class="quick-tool-btn" onclick="openTool('word-to-pdf')">
+                    <i class="ri-file-word-line"></i>
+                    <span>Word to PDF</span>
+                </button>
+                <button class="quick-tool-btn" onclick="openTool('pdf-to-jpg')">
+                    <i class="ri-image-line"></i>
+                    <span>PDF to Image</span>
+                </button>
+                <button class="quick-tool-btn" onclick="openTool('protect')">
+                    <i class="ri-lock-line"></i>
+                    <span>Protect</span>
+                </button>
+                <button class="quick-tool-btn" onclick="openTool('watermark')">
+                    <i class="ri-drop-line"></i>
+                    <span>Watermark</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Bulk Actions Container (Fixed Position) -->
+        <div id="bulk-actions-container" class="bulk-actions" style="display: none;"></div>
         
         <div class="dashboard__wrapper">
             <!-- Main Section: Upload -->
@@ -31,8 +247,8 @@
                             <div class="upload__area" id="dashboard-upload">
                                 <i class="ri-upload-cloud-line upload__icon"></i>
                                 <p class="upload__text">Drop files here or click to browse</p>
-                                <p class="upload__subtext">Supported: PDF, DOCX, XLSX, PPTX, HTML, Python, Notebook, Text | Max: 500MB</p>
-                                <input type="file" class="upload__input" id="dashboard-files" accept=".pdf,.docx,.xlsx,.pptx,.html,.py,.ipynb,.txt" multiple>
+                                <p class="upload__subtext">Supported: PDF, DOCX, XLSX, PPTX, HTML, TXT | Max: 500MB</p>
+                                <input type="file" class="upload__input" id="dashboard-files" accept=".pdf,.docx,.doc,.xlsx,.xls,.pptx,.ppt,.html,.htm,.txt" multiple>
                             </div>
                             
                             <div class="upload__progress" id="upload-progress" style="display: none;">
