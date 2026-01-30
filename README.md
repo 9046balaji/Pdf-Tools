@@ -26,6 +26,66 @@ A powerful, easy-to-use application for all your PDF needs. Convert, edit, merge
 
 ---
 
+## 🏗️ Architecture Diagram
+
+```
+                                    ┌─────────────────┐
+                                    │     Clients     │
+                                    │ (Browser / API) │
+                                    └────────┬────────┘
+                                             │
+                         ┌───────────────────┼───────────────────┐
+                         ▼                                       ▼
+                ┌─────────────────┐                     ┌─────────────────┐
+                │   Flask App     │                     │    FastAPI      │
+                │  (Web UI)       │                     │   (REST API)    │
+                └────────┬────────┘                     └────────┬────────┘
+                         │                                       │
+                         └───────────────────┬───────────────────┘
+                                             ▼
+                                  ┌─────────────────────┐
+                                  │   Feature Manager   │
+                                  │    (Blueprints)     │
+                                  └──────────┬──────────┘
+                                             │
+                         ┌───────────────────┼───────────────────┐
+                         ▼                   ▼                   ▼
+               ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐
+               │  PDF Processing  │ │   Auth & User    │ │  File Management │
+               │    Features      │ │    Features      │ │     Features     │
+               └────────┬─────────┘ └──────────────────┘ └──────────────────┘
+                        │
+                        ▼
+              ┌─────────────────────┐
+              │    PDF Processor    │
+              │  (Mixin Classes)    │
+              ├─────────────────────┤
+              │ • Edit (merge/split)│
+              │ • Security (encrypt)│
+              │ • Transform (rotate)│
+              │ • Convert (formats) │
+              └──────────┬──────────┘
+                         │
+          ┌──────────────┼──────────────┐
+          ▼              ▼              ▼
+   ┌────────────┐ ┌────────────┐ ┌────────────┐
+   │   Celery   │ │ PostgreSQL │ │ File System│
+   │   + Redis  │ │  Database  │ │  Storage   │
+   │  (Tasks)   │ │  (Users)   │ │  (PDFs)    │
+   └────────────┘ └────────────┘ └────────────┘
+```
+
+**Key Components:**
+- **Flask App**: Web interface with HTML templates
+- **FastAPI**: REST API for programmatic access
+- **Feature Manager**: Organizes routes into modular blueprints
+- **PDF Processor**: Core processing engine using mixin architecture
+- **Celery + Redis**: Background task processing for large files
+- **PostgreSQL**: User data, file records, and conversion history
+- **File System**: Uploaded and processed PDF storage
+
+---
+
 ## 🎯 What is PDF Tools?
 
 **PDF Tools** is an all-in-one solution for working with PDF files. Whether you need to:
