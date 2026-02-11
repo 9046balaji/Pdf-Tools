@@ -98,9 +98,10 @@ check_routes.py
 ################################################################################
 # ROOT LEVEL - TEXT & MARKDOWN FILES (DO NOT COMMIT)
 ################################################################################
-# All markdown files EXCEPT README.md and LICENSE
+# All markdown files EXCEPT README.md, DEPLOYMENT.md, and LICENSE
 *.md
 !README.md
+!DEPLOYMENT.md
 !LICENSE
 
 # Text files (except requirements.txt which is needed)
@@ -171,12 +172,13 @@ pdf_operations_test.ipynb
 ################################################################################
 # ENVIRONMENT VARIABLES & CREDENTIALS
 ################################################################################
+.env
 !.env.example
 .flaskenv
 .grok_api_key
 .twilio_auth
 .auth_tokens
-.gitignore
+# .gitignore — NOT ignored (must be tracked)
 # Sensitive configurations
 local_settings.py
 local_config.py
@@ -366,7 +368,7 @@ file_organization_log.txt
 ################################################################################
 # CI/CD & DEPLOYMENT CONFIGS
 ################################################################################
-.github/
+# .github/ — NOT ignored (needed for GitHub Actions)
 .gitlab-ci.yml
 .drone.yml
 .buildkite/

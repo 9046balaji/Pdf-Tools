@@ -215,5 +215,8 @@ fastjsonschema==2.21.2
 googleapis-common-protos==1.59.1
 pyzmq==27.1.0
 
+# Production Server
+gunicorn>=22.0.0
+
 # Testing
 pytest==8.3.3
